@@ -446,7 +446,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.4.4";
+  const APP_VERSION = "1.4.5";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -1436,8 +1436,8 @@ a.link { color: var(--rose); font-weight: 500; }
           <div><small>Langste pauze</small><b>${gap ? gap + " d" : "—"}</b><small>in deze periode</small></div>
         </div></div></div>
         <div class="col span-8">
-          ${card("Hoe vaak", rng[0] === "3m" ? "per week" : items.length && items[0].tip.startsWith("kwartaal") ? "per kwartaal" : "per maand", allSex.length ? colChart("sxFreq", items) + `<p class="note-small">De lichtere staaf is de ${rng[0] === "3m" ? "week" : "periode"} die nog loopt. Beweeg over een staaf (of tik erop) voor het aantal.</p>` : `<p class="empty">Nog niets geregistreerd. Tik op <b>+ Registreren</b>.</p>`)}
           ${card("Kalender", "", sxMonth())}
+          ${card("Hoe vaak", rng[0] === "3m" ? "per week" : items.length && items[0].tip.startsWith("kwartaal") ? "per kwartaal" : "per maand", allSex.length ? colChart("sxFreq", items) + `<p class="note-small">De lichtere staaf is de ${rng[0] === "3m" ? "week" : "periode"} die nog loopt. Beweeg over een staaf (of tik erop) voor het aantal.</p>` : `<p class="empty">Nog niets geregistreerd. Tik op <b>+ Registreren</b>.</p>`)}
           ${all("entry").some(e => e.type === "partnerSolo") ? card("💦 Masturbatie", rng[0] === "3m" ? "per week" : items.length && items[0].tip.startsWith("kwartaal") ? "per kwartaal" : "per maand", `<div class="range" role="group" aria-label="Wie" style="margin-bottom:14px">${[["alle", "Allebei"], ...WHO].map(w => `<button type="button" data-pswho="${w[0]}" aria-pressed="${w[0] === psWho}">${w[1]}</button>`).join("")}</div><div class="stats" style="margin-bottom:16px"><div><small>Laatste keer</small><b>${psSince == null ? "—" : psSince === 0 ? "vandaag" : psSince === 1 ? "gisteren" : psSince + " dagen"}</b><small>${psSince > 1 ? "geleden" : ""}</small></div><div><small>Deze maand</small><b>${psCount(t.slice(0, 7) + "-01", t)}</b><small>keer</small></div><div><small>In deze periode</small><b>${psList.length}</b><small>keer</small></div><div><small>Gemiddeld</small><b>${(psList.length / weeks).toFixed(1).replace(".", ",")}</b><small>keer per week</small></div></div>${colChart("psFreq", psItems)}`) : ""}
           ${n ? card("Laatste keren", "", `<div class="items">${[...list, ...all("entry").filter(e => e.type === "partnerSolo" && e.date >= from && e.date <= t)].sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || ""))).slice(0, 8).map(e => entryItem(e, true)).join("")}</div>`) : ""}
         </div>
