@@ -382,7 +382,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.1.1";
+  const APP_VERSION = "1.2";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -761,7 +761,7 @@ a.link { color: var(--rose); font-weight: 500; }
 
   /* ---------- App state & routing ---------- */
   const VIEWS = ["vandaag", "kalender", "cyclus", "medicatie", "instellingen"];
-  const state = { view: "vandaag", month: todayStr().slice(0, 7), editing: false };
+  const state = { view: "vandaag", month: todayStr().slice(0, 7), editing: false, medDate: "" };
   function route() {
     const h = location.hash.replace("#", "");
     state.view = VIEWS.includes(h) ? h : "vandaag";
@@ -862,7 +862,7 @@ a.link { color: var(--rose); font-weight: 500; }
     const asNeeded = all("med").filter(m => m.active !== false && !(m.times || []).filter(Boolean).length);
     if (!doses.length && !asNeeded.length) return `<p class="empty">Nog geen medicatie ingesteld.</p><a class="btn small" href="#medicatie">Medicatie toevoegen</a>`;
     return `<div class="doses">${doses.map(x => `<button class="dose${x.entry ? " taken" : ""}${isToday && x.slot < now ? " late" : ""}" data-dose="${x.med.id}" data-slot="${x.slot}" data-date="${d}">
-        <span class="chk">${x.entry ? "✓" : ""}</span><div><div>${esc(x.med.name)}</div><div class="t2">${esc(x.med.dose || "")}${x.entry ? " · genomen om " + esc(x.entry.time || "") : ""}</div></div><span class="tm">${x.slot}</span></button>`).join("")}</div>
+        <span class="chk">${x.entry ? "✓" : ""}</span><div><div>${esc(x.med.name)}</div><div class="t2">${esc([x.med.dose, x.entry ? "genomen" + (x.entry.time ? " om " + x.entry.time : "") : ""].filter(Boolean).join(" · "))}</div></div><span class="tm">${x.slot}</span></button>`).join("")}</div>
       ${asNeeded.length ? `<div class="actions">${asNeeded.map(m => `<button class="btn small soft" data-prn="${m.id}" data-date="${d}">+ ${esc(m.name)}</button>`).join("")}</div>` : ""}`;
   }
   function renderToday() {
@@ -950,7 +950,7 @@ a.link { color: var(--rose); font-weight: 500; }
     const e = id ? data.items[id] : (ti.one ? findOne(d, type) : null);
     const v = (e && e.val) || {};
     let body = "";
-    const time = `<label class="field"><span>Tijd</span><input class="input" type="time" name="time" value="${esc(e ? e.time || "" : nowHM())}"></label>`;
+    const time = `<label class="field"><span>Tijd</span><input class="input" type="time" name="time" value="${esc(e ? e.time || "" : d === todayStr() ? nowHM() : "")}"></label>`;
     const date = `<label class="field"><span>Datum</span><input class="input" type="date" name="date" value="${d}" required></label>`;
     switch (type) {
       case "period": body = `<div class="field"><span>Hoeveelheid</span>${chipsHtml("flow", FLOW, v.flow || "", "radio")}</div><p class="explain" style="margin:0">Spotting telt niet als start van een menstruatie.</p>`; break;
@@ -1020,7 +1020,7 @@ a.link { color: var(--rose); font-weight: 500; }
     obj.time = fd.get("time") != null ? String(fd.get("time") || "") : (obj.time || (d === todayStr() ? nowHM() : ""));
     put(obj);
     toast(ti.name + " bewaard");
-    openDay(d);
+    if (state.view === "medicatie" && type === "med") { state.medDate = d; closeSheet(); } else openDay(d);
   }
 
   /* ---------- Google Agenda: afspraken maken, aanpassen, verwijderen ---------- */
@@ -1184,13 +1184,23 @@ a.link { color: var(--rose); font-weight: 500; }
     // Adherence over the last 30 days for scheduled medication.
     const adh = m => {
       let due = 0, got = 0;
-      for (let i = 0; i < 30; i++) { const d = addDays(t, -i); if (d === t) continue; dosesFor(d).filter(x => x.med.id === m.id).forEach(x => { due++; if (x.entry) got++; }); }
+      // Count only from the day the medicine was added (or its start date, or its first intake).
+      const first = all("entry").filter(e => e.type === "med" && e.val.medId === m.id).map(e => e.date).sort()[0];
+      const since = [m.from, m.created && m.created.slice(0, 10), first].filter(Boolean).sort()[0] || t;
+      for (let i = 0; i < 30; i++) { const d = addDays(t, -i); if (d === t || d < since) continue; dosesFor(d).filter(x => x.med.id === m.id).forEach(x => { due++; if (x.entry) got++; }); }
       return due ? Math.round(got / due * 100) + "% ingenomen (30 d)" : "";
     };
+    if (!isDate(state.medDate) || state.medDate > t) state.medDate = t;
+    const md = state.medDate, dayMeds = entriesOn(md).filter(e => e.type === "med");
     const hist = all("entry").filter(e => e.type === "med").sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || ""))).slice(0, 15);
     viewEl.innerHTML = `<div class="page-head"><h1>Medicatie</h1><button class="btn primary small" data-med-edit="">+ Medicijn</button></div>
       <div class="grid"><div class="col span-6">
-        <div class="card"><div class="card-head"><h2>Vandaag</h2><span class="sub">tik om af te vinken</span></div>${doseList(t)}</div>
+        <div class="card"><div class="card-head"><h2>${md === t ? "Vandaag" : esc(fmtDate(md).replace(/^./, c => c.toUpperCase()))}</h2>
+            <div class="stepper"><button class="icon-btn" data-med-day="-1" aria-label="Vorige dag">‹</button><input class="input" type="date" id="medDateInp" value="${md}" max="${t}" aria-label="Kies een dag" style="width:auto;min-height:38px;padding:6px 10px"><button class="icon-btn" data-med-day="1" aria-label="Volgende dag"${md >= t ? " disabled" : ""}>›</button></div></div>
+          ${md !== t ? `<p class="explain">Je registreert voor <b>${esc(fmtDate(md))}</b>. <button class="btn small ghost" data-med-day="0">Terug naar vandaag</button></p>` : `<p class="explain">Tik om af te vinken. Met ‹ ga je naar eerdere dagen.</p>`}
+          ${doseList(md)}
+          ${dayMeds.length ? `<h3 class="eyebrow" style="margin:16px 0 4px">Geregistreerd op deze dag</h3><div class="items">${dayMeds.map(e => entryItem(e)).join("")}</div>` : ""}
+          <div class="actions"><button class="btn small" data-open-entry="med" data-date="${md}">+ Andere inname registreren</button></div></div>
         <div class="card"><div class="card-head"><h2>Je medicijnen</h2></div>
           ${meds.length ? `<div class="items">${meds.map(m => `<button class="item" data-med-edit="${m.id}"${m.active === false ? ' style="opacity:.55"' : ""}><span class="badge" style="background:var(--plus-soft)">💊</span>
             <div><div class="t1">${esc(m.name)}${m.dose ? ` <span class="muted" style="font-weight:400">· ${esc(m.dose)}</span>` : ""}</div><div class="t2">${(m.times || []).filter(Boolean).length ? esc(m.times.filter(Boolean).join(", ")) + (m.every > 1 ? " · om de " + m.every + " dagen" : " · dagelijks") : "als nodig"}${m.active === false ? " · gestopt" : ""}</div></div>
@@ -1225,7 +1235,7 @@ a.link { color: var(--rose); font-weight: 500; }
     }
     const every = Math.max(1, Math.min(60, parseInt(fd.get("every"), 10) || 1));
     let from = fd.get("from") || ""; if (every > 1 && !from) from = todayStr();
-    put({ ...(id ? data.items[id] : { id: uid(), kind: "med" }), name, dose: String(fd.get("dose") || "").trim(), times: [...new Set(times)].sort(), every, from, to: fd.get("to") || "", active: !!fd.get("active"), note: String(fd.get("note") || "").trim() });
+    put({ ...(id ? data.items[id] : { id: uid(), kind: "med", created: todayStr() }), name, dose: String(fd.get("dose") || "").trim(), times: [...new Set(times)].sort(), every, from, to: fd.get("to") || "", active: !!fd.get("active"), note: String(fd.get("note") || "").trim() });
     toast("Bewaard"); closeSheet();
   }
   function toggleDose(medId, slot, d) {
@@ -1398,8 +1408,10 @@ a.link { color: var(--rose); font-weight: 500; }
     if (ds.editEntry) { openEntry(null, null, ds.editEntry); return; }
     if (ds.delEntry) {
       if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
-      const d = data.items[ds.delEntry] && data.items[ds.delEntry].date; remove(ds.delEntry); toast("Verwijderd"); openDay(d || todayStr()); return;
+      const x = data.items[ds.delEntry], d = x && x.date; remove(ds.delEntry); toast("Verwijderd");
+      if (state.view === "medicatie" && x && x.type === "med") closeSheet(); else openDay(d || todayStr()); return;
     }
+    if (ds.medDay) { state.medDate = ds.medDay === "0" ? todayStr() : addDays(state.medDate || todayStr(), +ds.medDay); render(); return; }
     if (ds.month) {
       if (ds.month === "0") state.month = todayStr().slice(0, 7);
       else { const [y, m] = state.month.split("-").map(Number); const n = new Date(y, m - 1 + +ds.month, 1); state.month = ymd(n).slice(0, 7); }
@@ -1408,7 +1420,7 @@ a.link { color: var(--rose); font-weight: 500; }
     if ("startPeriod" in ds) { startPeriod(todayStr()); return; }
     if ("pastPeriod" in ds) { pastPeriodForm(); return; }
     if (ds.dose) { toggleDose(ds.dose, ds.slot, ds.date); return; }
-    if (ds.prn) { const m = data.items[ds.prn]; put({ id: uid(), kind: "entry", type: "med", date: ds.date, time: nowHM(), val: { medId: m.id, name: m.name, dose: m.dose || "" }, note: "" }); toast(m.name + " geregistreerd"); if (sheetMode && sheetMode.kind === "day") openDay(sheetMode.date); else render(); return; }
+    if (ds.prn) { const m = data.items[ds.prn]; put({ id: uid(), kind: "entry", type: "med", date: ds.date, time: ds.date === todayStr() ? nowHM() : "", val: { medId: m.id, name: m.name, dose: m.dose || "" }, note: "" }); toast(m.name + " geregistreerd"); if (sheetMode && sheetMode.kind === "day") openDay(sheetMode.date); else render(); return; }
     if ("medEdit" in ds) { medForm(ds.medEdit); return; }
     if (ds.medDel) {
       if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
@@ -1446,6 +1458,7 @@ a.link { color: var(--rose); font-weight: 500; }
       lsSet(PIN_KEY, await hashPin(p)); sessionStorage.setItem("dayaura-unlocked", "1"); toast("Pincode ingesteld"); closeSheet();
     }
   });
+  document.addEventListener("change", e => { if (e.target.id === "medDateInp" && isDate(e.target.value)) { state.medDate = e.target.value; render(); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheetEl.hidden) closeSheet(); });
   window.addEventListener("hashchange", route);
 
