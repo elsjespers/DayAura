@@ -91,8 +91,8 @@ body { padding-left: 236px; }
   .side { display: none; }
   body { padding-left: 0; }
   header.top { display: block; }
-  .bottom-nav { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; inset: auto 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
-  .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: 11px; border-radius: 14px; min-width: 0; }
+  .bottom-nav { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: fixed; inset: auto 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: 10.5px; border-radius: 12px; min-width: 0; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; }
   .bottom-nav .nav-ico { width: 22px; height: 22px; }
   .bottom-nav a[aria-current="page"] { color: var(--rose); background: var(--rose-soft); }
 }
@@ -239,7 +239,9 @@ button.ev-item:hover { background: var(--surface-2); }
 .stats div { min-width: 0; }
 .stats b { display: block; font-family: var(--f-display); font-weight: 300; font-size: 28px; line-height: 1.2; }
 .stats small { color: var(--muted); font-size: 13px; }
-@media (max-width: 620px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stats.stats6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .stats.stats6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .stats, .stats.stats6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bars { display: grid; gap: 8px; }
 .bar-row { display: grid; grid-template-columns: minmax(0, 140px) minmax(0, 1fr) 32px; gap: 10px; align-items: center; font-size: 14px; }
 .bar-row .track { height: 9px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
@@ -328,6 +330,24 @@ a.link { color: var(--rose); font-weight: 500; }
 @media (max-width: 960px) { .wside { order: -1; } }
 .delta { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+/* Sex overview */
+.cols { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: end; height: 180px; padding-top: 8px; border-bottom: 1px solid var(--line); }
+.cols .c { height: 100%; display: flex; align-items: flex-end; justify-content: center; cursor: default; border-radius: 6px; }
+.cols .c:hover, .cols .c.on { background: var(--surface-2); }
+.cols .c i { display: block; width: min(70%, 28px); background: var(--chart-1); border-radius: 4px 4px 0 0; min-height: 0; }
+.cols .c i.zero { height: 2px !important; background: var(--line); }
+.cols .c.cur i { background: color-mix(in srgb, var(--chart-1) 60%, var(--surface)); }
+.col-lbl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 6px; }
+.col-lbl span { font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; }
+.col-tip { position: absolute; top: -6px; pointer-events: none; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 12px; padding: 5px 10px; font-size: 13px; white-space: nowrap; transform: translate(-50%, -100%); z-index: 2; }
+.col-tip small { display: block; color: var(--muted); font-size: 12px; }
+.hbars { display: grid; gap: 10px; }
+.hbar { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 14px; }
+.hbar .tr { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.hbar .tr i { display: block; height: 100%; background: var(--chart-1); border-radius: 999px; }
+.hbar b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hbar b small { color: var(--muted); font-weight: 400; }
+
 /* Lock screen */
 .lock { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; place-items: center; padding: 24px; }
 .lock .box { width: min(320px, 100%); text-align: center; display: grid; gap: 14px; justify-items: center; }
@@ -355,6 +375,7 @@ a.link { color: var(--rose); font-weight: 500; }
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
     <symbol id="i-cycle" viewBox="0 0 24 24"><path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z"/></symbol>
     <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="M9.2 9.2l5.6 5.6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></symbol>
     <symbol id="i-weight" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8.5 9.5a5 5 0 0 1 7 0M12 12.2l1.6-2.6"/></symbol>
     <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   </defs>
@@ -371,6 +392,7 @@ a.link { color: var(--rose); font-weight: 500; }
     <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
     <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
   <a href="#gewicht" data-view="gewicht"><svg class="nav-ico"><use href="#i-weight"/></svg>Gewicht</a>
+  <a href="#seks" data-view="seks"><svg class="nav-ico"><use href="#i-heart"/></svg>Seks</a>
     <a href="#instellingen" data-view="instellingen"><svg class="nav-ico"><use href="#i-set"/></svg>Instellingen</a>
   </nav>
   <div class="side-foot">Alleen voor jou · <a href="privacy.html">privacy</a></div>
@@ -396,6 +418,7 @@ a.link { color: var(--rose); font-weight: 500; }
   <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
   <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
   <a href="#gewicht" data-view="gewicht"><svg class="nav-ico"><use href="#i-weight"/></svg>Gewicht</a>
+  <a href="#seks" data-view="seks"><svg class="nav-ico"><use href="#i-heart"/></svg>Seks</a>
   <a href="#instellingen" data-view="instellingen"><svg class="nav-ico"><use href="#i-set"/></svg>Meer</a>
 </nav>
 
@@ -410,7 +433,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.3.5";
+  const APP_VERSION = "1.4";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -796,7 +819,7 @@ a.link { color: var(--rose); font-weight: 500; }
   }
 
   /* ---------- App state & routing ---------- */
-  const VIEWS = ["vandaag", "kalender", "cyclus", "medicatie", "gewicht", "instellingen"];
+  const VIEWS = ["vandaag", "kalender", "cyclus", "medicatie", "gewicht", "seks", "instellingen"];
   const state = { view: "vandaag", month: todayStr().slice(0, 7), editing: false, medDate: "" };
   function route() {
     const h = location.hash.replace("#", "");
@@ -807,7 +830,7 @@ a.link { color: var(--rose); font-weight: 500; }
   function render() {
     document.querySelectorAll("[data-view]").forEach(a => a.setAttribute("aria-current", a.dataset.view === state.view ? "page" : "false"));
     renderBanner();
-    ({ vandaag: renderToday, kalender: renderCalendar, cyclus: renderCycle, medicatie: renderMeds, gewicht: renderWeight, instellingen: renderSettings })[state.view]();
+    ({ vandaag: renderToday, kalender: renderCalendar, cyclus: renderCycle, medicatie: renderMeds, gewicht: renderWeight, seks: renderSex, instellingen: renderSettings })[state.view]();
   }
   function renderBanner() {
     let html = "";
@@ -1060,7 +1083,7 @@ a.link { color: var(--rose); font-weight: 500; }
     obj.time = fd.get("time") != null ? String(fd.get("time") || "") : (obj.time || (d === todayStr() ? nowHM() : ""));
     put(obj);
     toast(ti.name + " bewaard");
-    if ((state.view === "medicatie" && type === "med") || (state.view === "gewicht" && type === "weight")) { if (type === "med") state.medDate = d; closeSheet(); } else openDay(d);
+    if ((state.view === "medicatie" && type === "med") || (state.view === "gewicht" && type === "weight") || (state.view === "seks" && type === "sex")) { if (type === "med") state.medDate = d; closeSheet(); } else openDay(d);
   }
 
   /* ---------- Google Agenda: afspraken maken, aanpassen, verwijderen ---------- */
@@ -1283,6 +1306,107 @@ a.link { color: var(--rose); font-weight: 500; }
     if (ex) { remove(ex.id); toast("Niet meer afgevinkt"); }
     else { const m = data.items[medId]; put({ id: uid(), kind: "entry", type: "med", date: d, time: d === todayStr() ? nowHM() : slot, val: { medId, slot, name: m.name, dose: m.dose || "" }, note: "" }); toast(m.name + " genomen"); }
     if (sheetMode && sheetMode.kind === "day") openDay(sheetMode.date); else render();
+  }
+
+  /* ---------- Seks: overzicht ---------- */
+  const SX_RANGES = [["3m", "3 maanden", 92], ["6m", "6 maanden", 183], ["1j", "1 jaar", 366], ["alles", "Alles", 0]];
+  // Phase of the cycle on a past day, from the periods you registered.
+  function phaseOn(d, cy) {
+    const ps = cy.periods; let i = -1;
+    for (let k = 0; k < ps.length; k++) if (ps[k].start <= d) i = k;
+    if (i < 0) return "";
+    const p = ps[i];
+    if (d <= p.end) return "Menstruatie";
+    const next = ps[i + 1] ? ps[i + 1].start : addDays(p.start, cy.cycleLen);
+    if (d >= next) return "";
+    const ov = addDays(next, -cy.luteal);
+    if (d >= addDays(ov, -5) && d <= addDays(ov, 1)) return "Vruchtbaar";
+    return d < ov ? "Folliculair" : "Luteaal";
+  }
+  function hbars(rows, total) {
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    return `<div class="hbars">${rows.map(([k, n]) => `<div class="hbar"><span>${esc(k)}</span><span class="tr"><i style="width:${(n / max * 100).toFixed(1)}%"></i></span><b>${n}${total ? ` <small>${Math.round(n / total * 100)}%</small>` : ""}</b></div>`).join("")}</div>`;
+  }
+  function colChart(id, items) {
+    const max = Math.max(1, ...items.map(x => x.n));
+    return `<div class="cols" id="${id}" role="img" aria-label="${esc(items.map(x => x.tip + ": " + x.n).join(", "))}">${items.map((x, i) => `<div class="c${x.cur ? " cur" : ""}" data-i="${i}"><i class="${x.n ? "" : "zero"}" style="height:${(x.n / max * 100).toFixed(1)}%"></i></div>`).join("")}<div class="col-tip" hidden></div></div>
+      <div class="col-lbl">${items.map(x => `<span>${esc(x.lbl)}</span>`).join("")}</div>`;
+  }
+  function bindCols(id, items) {
+    const el = document.getElementById(id); if (!el) return;
+    const tip = el.querySelector(".col-tip");
+    const show = c => {
+      el.querySelectorAll(".c.on").forEach(x => x.classList.remove("on")); c.classList.add("on");
+      const x = items[+c.dataset.i]; tip.hidden = false;
+      tip.innerHTML = `<b>${x.n}×</b><small>${esc(x.tip)}</small>`;
+      const r = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      tip.style.left = Math.min(Math.max(cr.left - r.left + cr.width / 2, 60), r.width - 60) + "px";
+    };
+    el.querySelectorAll(".c").forEach(c => { c.addEventListener("pointerenter", () => show(c)); c.addEventListener("pointerdown", () => show(c)); });
+    el.addEventListener("pointerleave", () => { tip.hidden = true; el.querySelectorAll(".c.on").forEach(x => x.classList.remove("on")); });
+  }
+  function renderSex() {
+    const t = todayStr(), cy = cycle();
+    const allSex = all("entry").filter(e => e.type === "sex").sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+    const rng = SX_RANGES.find(r => r[0] === state.sxRange) || SX_RANGES[1];
+    const from = rng[2] ? addDays(t, -rng[2] + 1) : (allSex[0] ? allSex[0].date : t);
+    const list = allSex.filter(e => e.date >= from && e.date <= t);
+    const n = list.length;
+    const last = allSex.filter(e => e.date <= t).pop();
+    const count = (a, b) => allSex.filter(e => e.date >= a && e.date <= b).length;
+    const mon = addDays(t, -((parseD(t).getDay() + 6) % 7));
+    const weeks = Math.max(1, (diffDays(from, t) + 1) / 7);
+    // Per month (or per week for short periods) over the chosen period.
+    let items = [];
+    if (rng[0] === "3m") {
+      for (let w = 12; w >= 0; w--) { const a = addDays(mon, -7 * w), b = addDays(a, 6); items.push({ n: count(a, b), lbl: w % 2 ? "" : fmtShort(a).replace(/ (\w{3}).*/, " $1"), tip: "week van " + fmtShort(a), cur: w === 0 }); }
+    } else {
+      const m0 = parseD(from.slice(0, 7) + "-01"), mt = parseD(t.slice(0, 7) + "-01");
+      const nm = (mt.getFullYear() - m0.getFullYear()) * 12 + mt.getMonth() - m0.getMonth() + 1;
+      const step = nm > 24 ? 3 : 1;
+      for (let k = 0; k < nm; k += step) {
+        const a = ymd(new Date(m0.getFullYear(), m0.getMonth() + k, 1)), b = ymd(new Date(m0.getFullYear(), m0.getMonth() + k + step, 0));
+        const md = parseD(a);
+        items.push({ n: count(a, b), lbl: MONTHS[md.getMonth()].slice(0, 3) + (md.getMonth() === 0 || k === 0 ? " '" + String(md.getFullYear()).slice(2) : ""), tip: step > 1 ? "kwartaal vanaf " + MONTHS[md.getMonth()] + " " + md.getFullYear() : MONTHS[md.getMonth()] + " " + md.getFullYear(), cur: b >= t });
+      }
+    }
+    const byDow = [1, 2, 3, 4, 5, 6, 0].map((dw, i) => ({ n: list.filter(e => parseD(e.date).getDay() === dw).length, lbl: DSHORT[i], tip: DAYS[dw] + "en" }));
+    const tally = (get, order) => { const c = {}; list.forEach(e => get(e).forEach(k => { c[k] = (c[k] || 0) + 1; })); const keys = Object.keys(c).sort((a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b); return (c[b] - c[a]) || ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)); }); return keys.map(k => [k, c[k]]); };
+    const places = tally(e => (e.val.places || []), SEX_PLACES);
+    const prot = tally(e => { const p = SEX_PROT.find(x => x[0] === protOf(e.val.prot)); return [p ? p[1] : "Niet ingevuld"]; }, SEX_PROT.map(x => x[1]));
+    const extras = tally(e => (e.val.tags || []), SEX_EXTRA);
+    const tod = tally(e => { const h = e.time ? +e.time.slice(0, 2) : -1; return [h < 0 ? "Geen tijd" : h < 6 ? "Nacht (0–6 u)" : h < 12 ? "Ochtend (6–12 u)" : h < 18 ? "Middag (12–18 u)" : "Avond (18–24 u)"]; }, ["Ochtend (6–12 u)", "Middag (12–18 u)", "Avond (18–24 u)", "Nacht (0–6 u)", "Geen tijd"]);
+    const phaseOrder = ["Menstruatie", "Folliculair", "Vruchtbaar", "Luteaal"];
+    const phases = tally(e => { const p = phaseOn(e.date, cy); return p ? [p] : []; }, phaseOrder).sort((a, b) => phaseOrder.indexOf(a[0]) - phaseOrder.indexOf(b[0]));
+    const phaseTotal = phases.reduce((x, y) => x + y[1], 0);
+    // Longest gap in the period.
+    let gap = 0; const ds = [...new Set(list.map(e => e.date))];
+    for (let i = 1; i < ds.length; i++) gap = Math.max(gap, diffDays(ds[i - 1], ds[i]));
+    const since = last ? diffDays(last.date, t) : null;
+    const card = (title, sub, body) => `<div class="card"><div class="card-head"><h2>${title}</h2>${sub ? `<span class="sub">${sub}</span>` : ""}</div>${body}</div>`;
+    viewEl.innerHTML = `<div class="page-head"><h1>Seks</h1><div class="actions" style="margin:0"><div class="range" role="group" aria-label="Periode">${SX_RANGES.map(r => `<button type="button" data-sxrange="${r[0]}" aria-pressed="${r === rng}">${r[1]}</button>`).join("")}</div><button class="btn primary small" data-open-entry="sex" data-date="${t}">+ Registreren</button></div></div>
+      <div class="grid"><div class="col span-12">
+        <div class="card"><div class="stats stats6">
+          <div><small>Laatste keer</small><b>${since == null ? "—" : since === 0 ? "vandaag" : since === 1 ? "gisteren" : since + " dagen"}</b><small>${since > 1 ? "geleden" : last ? esc(fmtShort(last.date)) : ""}</small></div>
+          <div><small>Deze week</small><b>${count(mon, t)}</b><small>keer</small></div>
+          <div><small>Deze maand</small><b>${count(t.slice(0, 7) + "-01", t)}</b><small>keer</small></div>
+          <div><small>Gemiddeld</small><b>${n ? (n / weeks).toFixed(1).replace(".", ",") : "0"}</b><small>keer per week · ${esc(rng[1].toLowerCase())}</small></div>
+          <div><small>In deze periode</small><b>${n}</b><small>keer</small></div>
+          <div><small>Langste pauze</small><b>${gap ? gap + " d" : "—"}</b><small>in deze periode</small></div>
+        </div></div></div>
+        <div class="col span-8">
+          ${card("Hoe vaak", rng[0] === "3m" ? "per week" : items.length && items[0].tip.startsWith("kwartaal") ? "per kwartaal" : "per maand", allSex.length ? colChart("sxFreq", items) + `<p class="note-small">De lichtere staaf is de ${rng[0] === "3m" ? "week" : "periode"} die nog loopt. Beweeg over een staaf (of tik erop) voor het aantal.</p>` : `<p class="empty">Nog niets geregistreerd. Tik op <b>+ Registreren</b>.</p>`)}
+          ${n ? card("Per weekdag", "", colChart("sxDow", byDow)) : ""}
+          ${n ? card("Laatste keren", "", `<div class="items">${list.slice().reverse().slice(0, 8).map(e => entryItem(e, true)).join("")}</div>`) : ""}
+        </div>
+        <div class="col span-4">
+          ${places.length ? card("Waar", "", hbars(places, n)) : ""}
+          ${n ? card("Bescherming", "", hbars(prot, n)) : ""}
+          ${phaseTotal ? card("In je cyclus", "", hbars(phases, phaseTotal) + `<p class="note-small">Op basis van je geregistreerde menstruaties.</p>`) : ""}
+          ${n ? card("Moment van de dag", "", hbars(tod, n)) : ""}
+          ${extras.length ? card("Extra", "", hbars(extras, n)) : ""}
+        </div></div>`;
+    bindCols("sxFreq", items); bindCols("sxDow", byDow);
   }
 
   /* ---------- Gewicht ---------- */
@@ -1538,10 +1662,11 @@ a.link { color: var(--rose); font-weight: 500; }
     if (ds.delEntry) {
       if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
       const x = data.items[ds.delEntry], d = x && x.date; remove(ds.delEntry); toast("Verwijderd");
-      if (x && ((state.view === "medicatie" && x.type === "med") || (state.view === "gewicht" && x.type === "weight"))) closeSheet(); else openDay(d || todayStr()); return;
+      if (x && ((state.view === "medicatie" && x.type === "med") || (state.view === "gewicht" && x.type === "weight") || (state.view === "seks" && x.type === "sex"))) closeSheet(); else openDay(d || todayStr()); return;
     }
     if ("predAll" in ds) { state.predAll = !state.predAll; render(); return; }
     if ("wall" in ds) { state.wAll = !state.wAll; render(); return; }
+    if (ds.sxrange) { state.sxRange = ds.sxrange; render(); return; }
     if (ds.wrange) { state.wRange = ds.wrange; render(); return; }
     if (ds.medDay) { state.medDate = ds.medDay === "0" ? todayStr() : addDays(state.medDate || todayStr(), +ds.medDay); render(); return; }
     if (ds.month) {
