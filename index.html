@@ -410,7 +410,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.3.3";
+  const APP_VERSION = "1.3.4";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -904,9 +904,8 @@ a.link { color: var(--rose); font-weight: 500; }
     const quickKeys = (c.quick || []).filter(k => BUILTIN[k] || (data.items[k] && data.items[k].kind === "type"));
     customTypes().forEach(ct => { if (!quickKeys.includes(ct.id) && ct.quick !== false) quickKeys.push(ct.id); });
     const evToday = eventsOn(t), evTomorrow = eventsOn(addDays(t, 1));
-    viewEl.innerHTML = `<div class="grid">
+    viewEl.innerHTML = `<div class="page-head"><h1>${esc(fmtDate(t))}</h1></div><div class="grid">
       <div class="col span-7">
-        ${cycleHero(true)}
         <div class="card"><div class="card-head"><h2>Registreer vandaag</h2><span class="sub">tik om toe te voegen</span></div>
           <div class="quick">${quickKeys.map(k => { const ti = typeInfo(k); const done = todays.some(e => e.type === k); return `<button class="qbtn${done ? " done" : ""}" data-open-entry="${k}" data-date="${t}"><span class="em">${ti.emoji}</span>${esc(ti.name)}</button>`; }).join("")}</div>
           ${todays.length ? `<div class="items" style="margin-top:14px">${todays.map(e => entryItem(e)).join("")}</div>` : ""}
