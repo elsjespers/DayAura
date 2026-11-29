@@ -410,7 +410,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.3.1";
+  const APP_VERSION = "1.3.2";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -1308,11 +1308,6 @@ a.link { color: var(--rose); font-weight: 500; }
         <div class="card"><div class="card-head"><h2>Metingen</h2><span class="sub">${list.length} in totaal</span></div>
           ${list.length ? `<div class="items">${list.slice().reverse().slice(0, state.wAll ? 1e9 : 10).map((e, i, arr) => { const prev = arr[i + 1]; const d = prev ? e.val.value - prev.val.value : null; return `<button class="item" data-edit-entry="${e.id}"><span class="badge" style="background:var(--blue-soft)">⚖️</span><div><div class="t1">${esc(kg(e.val.value))}</div><div class="t2">${esc(fmtDate(e.date))}${e.note ? " · " + esc(e.note) : ""}</div></div><span class="delta muted">${d == null ? "" : esc(deltaTxt(d))}</span></button>`; }).join("")}</div>${list.length > 10 ? `<div class="actions"><button class="btn small ghost" data-wall>${state.wAll ? "Minder tonen" : "Alle " + list.length + " metingen tonen"}</button></div>` : ""}` : `<p class="empty">Nog geen metingen.</p>`}
         </div>
-        <div class="card"><div class="card-head"><h2>Doel en lengte</h2></div>
-          <form id="wCfgForm" class="stack"><div class="form-grid"><label class="field"><span>Doelgewicht (kg)</span><input class="input" name="goal" inputmode="decimal" value="${goal ? esc(String(goal).replace(".", ",")) : ""}" placeholder="optioneel"></label>
-            <label class="field"><span>Lengte (cm)</span><input class="input" name="height" inputmode="numeric" value="${height || ""}" placeholder="voor BMI"></label></div>
-            <div class="form-actions"><div class="right"><button class="btn small">Bewaren</button></div></div></form>
-        </div>
       </div><div class="col span-4 wside">
         <div class="card"><div class="card-head"><h2>Wegen</h2></div>
           <form id="wForm" class="wform"><label class="field"><span>Dag</span><input class="input" type="date" name="date" value="${t}" max="${t}" required></label>
@@ -1328,6 +1323,11 @@ a.link { color: var(--rose); font-weight: 500; }
           ${goal ? `<div><small>Doel</small><b>${esc(kg(goal))}</b><small>${last ? (Math.abs(last.val.value - goal) < .05 ? "bereikt!" : "nog " + esc(kg(Math.abs(last.val.value - goal)))) : ""}</small></div>` : ""}
           ${bmi ? `<div><small>BMI</small><b>${bmi.toFixed(1).replace(".", ",")}</b><small>bij ${height} cm</small></div>` : ""}
         </div></div>
+        <div class="card"><div class="card-head"><h2>Doel en lengte</h2></div>
+          <form id="wCfgForm" class="stack"><div class="form-grid"><label class="field"><span>Doelgewicht (kg)</span><input class="input" name="goal" inputmode="decimal" value="${goal ? esc(String(goal).replace(".", ",")) : ""}" placeholder="optioneel"></label>
+            <label class="field"><span>Lengte (cm)</span><input class="input" name="height" inputmode="numeric" value="${height || ""}" placeholder="voor BMI"></label></div>
+            <div class="form-actions"><div class="right"><button class="btn small">Bewaren</button></div></div></form>
+        </div>
       </div></div>`;
     if (shown.length >= 2) { const draw = () => { const el = $("#wchart"); if (el) drawWeightChart(el, shown, list, goal); }; draw(); state.wRedraw = draw; } else state.wRedraw = null;
   }
