@@ -268,6 +268,10 @@ textarea.input { min-height: 70px; resize: vertical; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-top: 6px; }
 .form-actions .right { display: flex; gap: 10px; margin-left: auto; }
 .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.emoji-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; }
+.emoji-pick button { height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 21px; line-height: 1; padding: 0; }
+.emoji-pick button:hover { background: var(--surface-2); }
+.emoji-pick button[aria-pressed="true"] { background: var(--rose-soft); border-color: var(--rose); }
 .swatches label { position: relative; }
 .swatches input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .swatches span { display: block; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
@@ -378,7 +382,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.1";
+  const APP_VERSION = "1.1.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -420,6 +424,7 @@ a.link { color: var(--rose); font-weight: 500; }
     journal: { name: "Dagboek", emoji: "📝", color: "#806B74", one: true }
   };
   const PALETTE = ["#B95F7E", "#E39C86", "#8C6FA6", "#4F8A6B", "#A16C1B", "#4A7FB0", "#806B74"];
+  const EMOJIS = ["💧", "🏃‍♀️", "🧘‍♀️", "🚶‍♀️", "🚴‍♀️", "🏊‍♀️", "💪", "⚖️", "😴", "🛌", "☕", "🍷", "🍫", "🥗", "🍎", "🚭", "🤕", "🤧", "🤒", "🧠", "😊", "😢", "😡", "😰", "🥰", "💋", "🍆", "🧴", "🌸", "🌙", "☀️", "⭐", "💉", "🩺", "🦷", "💅", "💇‍♀️", "📚", "💼", "🏠", "👶", "🐶", "🎉", "✈️", "💰", "📝", "✅", "❗"];
   const INPUTS = { check: "Afvinken (ja)", number: "Getal", scale: "Schaal 1 tot 5", text: "Tekst" };
 
   /* ---------- Storage: everything stays on this device; Drive sync is optional ---------- */
@@ -1334,8 +1339,10 @@ a.link { color: var(--rose); font-weight: 500; }
     const x = id ? data.items[id] : null, v = x || { emoji: "💧", color: PALETTE[5], input: "check" };
     openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${x ? esc(x.name) : "Nieuwe registratie"}</h2><button class="icon-btn" data-close aria-label="Sluiten">×</button></div>
       <form id="typeForm" class="stack" data-id="${x ? x.id : ""}">
-        <div class="form-grid" style="grid-template-columns:90px minmax(0,1fr)"><label class="field"><span>Icoon</span><input class="input" name="emoji" value="${esc(v.emoji || "")}" maxlength="4" style="text-align:center;font-size:20px"></label>
+        <div class="form-grid" style="grid-template-columns:90px minmax(0,1fr)"><label class="field"><span>Icoon</span><input class="input" name="emoji" id="emojiInput" value="${esc(v.emoji || "")}" maxlength="8" style="text-align:center;font-size:20px" aria-describedby="emojiHelp"></label>
           <label class="field"><span>Naam</span><input class="input" name="name" required value="${esc(v.name || "")}" placeholder="bv. Water, Sport, Gewicht" ${x ? "" : "autofocus"}></label></div>
+        <div class="field"><span>Kies een icoon</span><div class="emoji-pick">${EMOJIS.map(e => `<button type="button" data-emoji="${e}" aria-label="Icoon ${e}" aria-pressed="${e === v.emoji}">${e}</button>`).join("")}</div>
+          <small class="muted" id="emojiHelp">Of typ zelf een emoji in het vakje Icoon. Op Windows: Windows-toets + punt. Op een Mac: Control + Command + spatie.</small></div>
         <div class="field"><span>Soort</span>${chipsHtml("input", Object.entries(INPUTS), v.input || "check", "radio")}</div>
         <label class="field"><span>Eenheid (bij een getal)</span><input class="input" name="unit" value="${esc(v.unit || "")}" placeholder="bv. kg, glazen, km"></label>
         <div class="field"><span>Kleur</span><div class="swatches">${PALETTE.map(p => `<label><input type="radio" name="color" value="${p}"${v.color === p ? " checked" : ""}><span style="background:${p}"></span></label>`).join("")}</div></div>
@@ -1376,6 +1383,10 @@ a.link { color: var(--rose); font-weight: 500; }
     const ds = el.dataset;
     if ("close" in ds && el.closest("#sheet")) { closeSheet(); return; }
     if ("cloudSync" in ds) { cloudSync(true); return; }
+    if (ds.emoji) {
+      const inp = $("#emojiInput"); if (inp) inp.value = ds.emoji;
+      el.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === el))); return;
+    }
     if (ds.day) { openDay(ds.day); return; }
     if (ds.ev) { eventForm(ds.ev); return; }
     if (ds.newEv) { eventForm(null, ds.newEv); return; }
