@@ -375,7 +375,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.0";
+  const APP_VERSION = "1.0.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -441,7 +441,9 @@ a.link { color: var(--rose); font-weight: 500; }
   function saveCfg(patch) { put({ ...(data.items.cfg || {}), ...patch, id: "cfg", kind: "cfg" }); }
   // Merge with the copy from Drive: per item the newest change wins; a deletion wins over older edits.
   function mergeRemote(remote) {
-    if (!remote || typeof remote.items !== "object") return { upload: true, changed: false };
+    const doc = () => ({ app: "DayAura", version: 1, items: data.items, tomb: data.tomb });
+    // Nothing (or something unreadable) in Drive yet: this device's data goes up as it is.
+    if (!remote || typeof remote.items !== "object" || !remote.items) return { upload: true, changed: false, doc: doc() };
     const rI = remote.items, rT = remote.tomb || {};
     const ids = new Set([...Object.keys(data.items), ...Object.keys(rI), ...Object.keys(data.tomb), ...Object.keys(rT)]);
     let upload = false, chg = false;
@@ -463,7 +465,7 @@ a.link { color: var(--rose); font-weight: 500; }
     const cut = new Date(Date.now() - 365 * 864e5).toISOString();
     Object.keys(data.tomb).forEach(id => { if (data.tomb[id] < cut) delete data.tomb[id]; });
     persist();
-    return { upload, changed: chg, doc: { app: "DayAura", version: 1, items: data.items, tomb: data.tomb } };
+    return { upload, changed: chg, doc: doc() };
   }
 
   /* ---------- Types (built-in + your own) ---------- */
@@ -618,7 +620,7 @@ a.link { color: var(--rose); font-weight: 500; }
       tc.requestAccessToken();
     });
   }
-  async function api(url, opts) {
+  async function api(url, opts, asText) {
     const r = await fetch(url, { ...(opts || {}), headers: { ...((opts && opts.headers) || {}), Authorization: "Bearer " + cloud.token } });
     if (!r.ok) {
       if (r.status === 401) { cloud.token = ""; cloud.exp = 0; }
@@ -626,15 +628,17 @@ a.link { color: var(--rose); font-weight: 500; }
       try { const j = await r.json(); why = (j.error && (j.error.message || j.error.status)) || ""; } catch (e) {}
       const e = new Error(r.status === 401 ? "Je Google-toegang is verlopen." : r.status === 403 ? "Google weigert de toegang. " + why : "Google gaf fout " + r.status + ". " + why); e.status = r.status; throw e;
     }
-    return r.status === 204 ? null : r.json();
+    return r.status === 204 ? null : asText ? r.text() : r.json();
   }
   async function driveSync() {
     let id = cloud.st.fileId || "", remote = null;
-    if (id) { try { remote = await api(`${GAPI}/drive/v3/files/${id}?alt=media`); } catch (e) { if (e.status === 404) id = ""; else throw e; } }
+    // The file is read as text: if it is damaged, it is treated as empty and written again.
+    const readFile = async fid => { const t = await api(`${GAPI}/drive/v3/files/${fid}?alt=media`, null, true); try { return JSON.parse(t); } catch (e) { return null; } };
+    if (id) { try { remote = await readFile(id); } catch (e) { if (e.status === 404) id = ""; else throw e; } }
     if (!id) {
       const l = await api(`${GAPI}/drive/v3/files?spaces=appDataFolder&fields=files(id)&q=${encodeURIComponent("name='dayaura.json'")}`);
       id = (l.files && l.files[0] && l.files[0].id) || "";
-      if (id) remote = await api(`${GAPI}/drive/v3/files/${id}?alt=media`);
+      if (id) remote = await readFile(id);
     }
     const res = mergeRemote(remote);
     if (res.upload) {
