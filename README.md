@@ -15,16 +15,17 @@ Je eigen kalender, in de stijl van TimeAura en FinAura: één bestand (`index.ht
 
 Bloedingsdagen die minder dan 3 dagen uit elkaar liggen vormen één menstruatie (spotting telt niet). De cycluslengte is het gemiddelde van je laatste 6 cycli tussen 15 en 60 dagen; zonder historiek gebruikt DayAura de waarden uit Instellingen (standaard 28/5). De eisprong wordt geschat op 14 dagen (luteale fase, instelbaar) voor de volgende menstruatie; vruchtbaar = 5 dagen ervoor tot 1 dag erna. Het is een schatting, geen anticonceptie.
 
-## Google koppelen (eenmalig)
+## Google koppelen
 
-DayAura gebruikt dezelfde soort koppeling als TimeAura. In `index.html` staat nu de client-ID van TimeAura. Die werkt als DayAura op **dezelfde website** (origin) draait, bv. `https://elsjespers.github.io/DayAura/`. Dan moet je in de [Google Cloud Console](https://console.cloud.google.com/) van dat project nog:
+DayAura heeft een eigen Google Cloud-project ("DayAura") met een eigen OAuth-client (Web application). De client-ID staat bovenaan `index.html` in `window.DAYAURA_GOOGLE_CLIENT_ID`.
 
-1. **APIs & Services → Library**: zet de **Google Calendar API** aan (de Drive API staat al aan voor TimeAura).
-2. **OAuth consent screen → Data access/Scopes**: voeg `.../auth/calendar.readonly` toe.
-3. Staat de app in *Testing*, zet je eigen Google-account bij **Test users**. (Voor persoonlijk gebruik volstaat dat; `calendar.readonly` is een "gevoelige" scope, dus publiceren voor iedereen vraagt een verificatie door Google.)
-4. Draait DayAura op een **ander adres** (bv. Netlify of een eigen repository), voeg dat adres toe onder **Credentials → je OAuth client → Authorized JavaScript origins**, of maak een nieuwe client-ID en zet die in `window.DAYAURA_GOOGLE_CLIENT_ID` bovenaan `index.html`.
+In dat project:
+- staan de **Google Drive API** en de **Google Calendar API** aan;
+- vraagt het toestemmingsscherm `drive.appdata`, `calendar.readonly` en `userinfo.email`;
+- staat de app in *Testing* met je eigen account als testgebruiker;
+- is `https://elsjespers.github.io` toegevoegd als **Authorized JavaScript origin**.
 
-DayAura bewaart zijn Drive-bestand als `dayaura.json`, los van `timeaura.json`.
+Draait DayAura op een ander adres, voeg dat adres dan toe als JavaScript origin. Het Drive-bestand heet `dayaura.json` en staat in de verborgen app-map.
 
 ## Lokaal testen
 
