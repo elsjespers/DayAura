@@ -10,8 +10,10 @@ Je eigen kalender, in de stijl van TimeAura en FinAura: één bestand (`index.ht
 - **Cyclus**: voorspellingen voor de volgende maanden, gemiddelde/kortste/langste cyclus, vorige cycli, temperatuurgrafiek, meest voorkomende symptomen.
 - **Gewicht**: snel je gewicht invullen (ook voor eerdere dagen), grafiek met 7-daags gemiddelde en optioneel doelgewicht, periodes van 1 maand tot alles, verschil sinds 7/30 dagen, BMI als je je lengte invult, en een lijst van alle metingen.
 - **Seks**: overzicht met laatste keer, deze week/maand, gemiddeld per week en langste pauze; grafiek per week/maand, een maandkalender met stipjes; waar, bescherming, fase in je cyclus, moment van de dag en extra's. Kies 3 maanden, 6 maanden, 1 jaar of alles.
+- **Sport**: registreer de soort (Fitness, Wandelen, Fietsen, Badminton, Hond wandelen of je eigen), duur, afstand en intensiteit. Overzicht met maandkalender, minuten per week/maand, per soort, en filters per sport en periode.
 - **Medicatie**: medicijnen met tijdstippen (dagelijks of om de x dagen), "als nodig"-medicatie, therapietrouw over 30 dagen, geschiedenis.
 - **Registraties**: menstruatie (spotting/licht/normaal/hevig), symptomen, stemming, seks (bescherming, waar, extra), masturbatie (ikzelf of partner), medicatie, temperatuur, dagboek, plus **eigen registraties** (afvinken, getal met eenheid, schaal 1–5, tekst).
+- **Op de gsm**: onderaan Vandaag, Kalender, Cyclus, Medicatie en **Meer** (Gewicht, Seks, Sport, Instellingen).
 - **Instellingen**: Google-koppeling (agenda kiezen, Drive-sync), standaard cycluswaarden, snelknoppen, pincode, licht/donker, back-up (JSON) en CSV-export.
 
 ### Hoe de voorspelling werkt

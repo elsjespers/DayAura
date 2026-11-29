@@ -91,7 +91,7 @@ body { padding-left: 236px; }
   .side { display: none; }
   body { padding-left: 0; }
   header.top { display: block; }
-  .bottom-nav { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: fixed; inset: auto 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .bottom-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; inset: auto 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
   .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: 10.5px; border-radius: 12px; min-width: 0; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; }
   .bottom-nav .nav-ico { width: 22px; height: 22px; }
   .bottom-nav a[aria-current="page"] { color: var(--rose); background: var(--rose-soft); }
@@ -354,6 +354,10 @@ a.link { color: var(--rose); font-weight: 500; }
 .mini .dt i.s { background: var(--chart-1); } .mini .dt i.m { background: var(--chart-2); }
 .mini-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-top: 10px; }
 .mini-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.more-list { display: grid; gap: 8px; }
+.more-list a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); font-weight: 500; }
+.more-list a[aria-current="page"] { background: var(--rose-soft); border-color: transparent; }
+.more-list .nav-ico { color: var(--rose); }
 .hbars { display: grid; gap: 10px; }
 .hbar { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 14px; }
 .hbar .tr { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
@@ -390,6 +394,8 @@ a.link { color: var(--rose); font-weight: 500; }
     <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="M9.2 9.2l5.6 5.6"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></symbol>
     <symbol id="i-weight" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8.5 9.5a5 5 0 0 1 7 0M12 12.2l1.6-2.6"/></symbol>
+    <symbol id="i-sport" viewBox="0 0 24 24"><circle cx="14.5" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v4M6.5 11.5l3-3.5 4 1 2.5 3.5 3 .5M11 15l1.5-6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></symbol>
     <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   </defs>
 </svg>
@@ -406,6 +412,7 @@ a.link { color: var(--rose); font-weight: 500; }
     <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
   <a href="#gewicht" data-view="gewicht"><svg class="nav-ico"><use href="#i-weight"/></svg>Gewicht</a>
   <a href="#seks" data-view="seks"><svg class="nav-ico"><use href="#i-heart"/></svg>Seks</a>
+    <a href="#sport" data-view="sport"><svg class="nav-ico"><use href="#i-sport"/></svg>Sport</a>
     <a href="#instellingen" data-view="instellingen"><svg class="nav-ico"><use href="#i-set"/></svg>Instellingen</a>
   </nav>
   <div class="side-foot">Alleen voor jou · <a href="privacy.html">privacy</a></div>
@@ -430,9 +437,7 @@ a.link { color: var(--rose); font-weight: 500; }
   <a href="#kalender" data-view="kalender"><svg class="nav-ico"><use href="#i-cal"/></svg>Kalender</a>
   <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
   <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
-  <a href="#gewicht" data-view="gewicht"><svg class="nav-ico"><use href="#i-weight"/></svg>Gewicht</a>
-  <a href="#seks" data-view="seks"><svg class="nav-ico"><use href="#i-heart"/></svg>Seks</a>
-  <a href="#instellingen" data-view="instellingen"><svg class="nav-ico"><use href="#i-set"/></svg>Meer</a>
+  <a href="#meer" data-more aria-label="Meer: gewicht, seks, sport, instellingen"><svg class="nav-ico"><use href="#i-more"/></svg>Meer</a>
 </nav>
 
 <div id="sheet" class="sheet" hidden>
@@ -446,7 +451,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.4.5";
+  const APP_VERSION = "1.5";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -482,6 +487,12 @@ a.link { color: var(--rose); font-weight: 500; }
   const protOf = v => v === "nvt" ? "partner" : v;
   const SEX_PLACES = ["Thuis", "Hotel", "Bed", "Zetel", "Auto", "Parenclub"];
   const SEX_EXTRA = ["Orgasme", "Ej inside", "Ej outside", "Gedronken", "Pijn", "Veel zin"];
+  const SPORTS = ["Fitness", "Wandelen", "Fietsen", "Badminton", "Hond wandelen"];
+  const SPORT_EMOJI = { Fitness: "🏋️‍♀️", Wandelen: "🚶‍♀️", Fietsen: "🚴‍♀️", Badminton: "🏸", "Hond wandelen": "🐕" };
+  const INTENS = [["licht", "Licht"], ["matig", "Matig"], ["zwaar", "Zwaar"]];
+  // Your own sports (added via "Andere sport") are kept in the settings, so they come back as a button.
+  const sportKinds = () => [...new Set([...SPORTS, ...((cfg().sportKinds) || []), ...all("entry").filter(e => e.type === "sport" && e.val && e.val.kind).map(e => e.val.kind)])];
+  const durTxt = m => !m ? "" : m < 60 ? m + " min" : Math.floor(m / 60) + " u" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : "");
   const WHO = [["ik", "Ikzelf"], ["partner", "Partner"]];
   const whoOf = v => (v && v.who) || "partner";
   const BUILTIN = {
@@ -494,7 +505,8 @@ a.link { color: var(--rose); font-weight: 500; }
     journal: { name: "Dagboek", emoji: "📝", color: "#806B74", one: true },
     weight:  { name: "Gewicht", emoji: "⚖️", color: "#2F6FB8", one: true },
     // Kept as "partnerSolo" internally so older registrations stay valid; who = "ik" or "partner".
-    partnerSolo: { name: "Masturbatie", emoji: "💦", color: "#8C6FA6", one: false }
+    partnerSolo: { name: "Masturbatie", emoji: "💦", color: "#8C6FA6", one: false },
+    sport: { name: "Sport", emoji: "🏃‍♀️", color: "#4F8A6B", one: false }
   };
   const PALETTE = ["#B95F7E", "#E39C86", "#8C6FA6", "#4F8A6B", "#A16C1B", "#4A7FB0", "#806B74"];
   const EMOJIS = ["💧", "🏃‍♀️", "🧘‍♀️", "🚶‍♀️", "🚴‍♀️", "🏊‍♀️", "💪", "⚖️", "😴", "🛌", "☕", "🍷", "🍫", "🥗", "🍎", "🚭", "🤕", "🤧", "🤒", "🧠", "😊", "😢", "😡", "😰", "🥰", "💋", "🍆", "🧴", "🌸", "🌙", "☀️", "⭐", "💉", "🩺", "🦷", "💅", "💇‍♀️", "📚", "💼", "🏠", "👶", "🐶", "🎉", "✈️", "💰", "📝", "✅", "❗"];
@@ -507,7 +519,7 @@ a.link { color: var(--rose); font-weight: 500; }
   if (!data.tomb) data.tomb = {};
   const persist = () => lsSet(DATA_KEY, data);
   const all = kind => Object.values(data.items).filter(x => x.kind === kind);
-  const DEFAULT_CFG = () => ({ cycleLen: 28, periodLen: 5, luteal: 14, showFertile: true, showPred: true, quick: ["period", "symptom", "mood", "sex", "med", "temp", "weight", "partnerSolo", "journal"] });
+  const DEFAULT_CFG = () => ({ cycleLen: 28, periodLen: 5, luteal: 14, showFertile: true, showPred: true, quick: ["period", "symptom", "mood", "sex", "med", "temp", "weight", "partnerSolo", "sport", "journal"] });
   const cfg = () => ({ ...DEFAULT_CFG(), ...(data.items.cfg || {}) });
   function put(obj) {
     obj.updated = new Date().toISOString();
@@ -579,6 +591,7 @@ a.link { color: var(--rose); font-weight: 500; }
       case "temp": return v.value ? String(v.value).replace(".", ",") + " °C" : "";
       case "weight": return v.value ? kg(v.value) : "";
       case "journal": return "";
+      case "sport": return [v.kind, durTxt(v.min), v.km ? String(v.km).replace(".", ",") + " km" : "", (INTENS.find(i => i[0] === v.int) || [0, ""])[1].toLowerCase()].filter(Boolean).join(" · ");
       case "partnerSolo": return (WHO.find(w => w[0] === whoOf(v)) || [0, ""])[1];
       default: {
         const c = t.custom; if (!c) return "";
@@ -837,7 +850,8 @@ a.link { color: var(--rose); font-weight: 500; }
   }
 
   /* ---------- App state & routing ---------- */
-  const VIEWS = ["vandaag", "kalender", "cyclus", "medicatie", "gewicht", "seks", "instellingen"];
+  const MORE_VIEWS = ["gewicht", "seks", "sport", "instellingen"];
+  const VIEWS = ["vandaag", "kalender", "cyclus", "medicatie", "gewicht", "seks", "sport", "instellingen"];
   const state = { view: "vandaag", month: todayStr().slice(0, 7), editing: false, medDate: "" };
   function route() {
     const h = location.hash.replace("#", "");
@@ -847,8 +861,9 @@ a.link { color: var(--rose); font-weight: 500; }
   }
   function render() {
     document.querySelectorAll("[data-view]").forEach(a => a.setAttribute("aria-current", a.dataset.view === state.view ? "page" : "false"));
+    document.querySelectorAll("[data-more]").forEach(a => a.setAttribute("aria-current", MORE_VIEWS.includes(state.view) ? "page" : "false"));
     renderBanner();
-    ({ vandaag: renderToday, kalender: renderCalendar, cyclus: renderCycle, medicatie: renderMeds, gewicht: renderWeight, seks: renderSex, instellingen: renderSettings })[state.view]();
+    ({ vandaag: renderToday, kalender: renderCalendar, cyclus: renderCycle, medicatie: renderMeds, gewicht: renderWeight, seks: renderSex, sport: renderSport, instellingen: renderSettings })[state.view]();
   }
   function renderBanner() {
     let html = "";
@@ -1045,6 +1060,17 @@ a.link { color: var(--rose); font-weight: 500; }
       case "weight": body = `<label class="field"><span>Gewicht (kg)</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value ? String(v.value).replace(".", ",") : "")}" placeholder="bv. 64,5" autofocus></label>`; break;
       case "temp": body = `<div class="form-grid">${time}<label class="field"><span>Temperatuur (°C)</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value ? String(v.value).replace(".", ",") : "")}" placeholder="36,5" autofocus></label></div>`; break;
       case "journal": break;
+      case "sport": {
+        const last = all("entry").filter(x => x.type === "sport").sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).pop();
+        const kind = e ? v.kind : (state.sportLast || (last && last.val.kind) || "");
+        body = `<div class="form-grid">${date}${time}</div>
+          <div class="field"><span>Soort sport</span>${chipsHtml("kind", sportKinds(), kind, "radio")}</div>
+          <label class="field"><span>Andere sport</span><input class="input" name="kindOther" placeholder="bv. Zwemmen, Yoga"></label>
+          <div class="form-grid"><label class="field"><span>Duur (minuten)</span><input class="input" name="min" inputmode="numeric" value="${esc(v.min || "")}" placeholder="bv. 45"></label>
+            <label class="field"><span>Afstand (km, optioneel)</span><input class="input" name="km" inputmode="decimal" value="${esc(v.km ? String(v.km).replace(".", ",") : "")}"></label></div>
+          <div class="field"><span>Intensiteit</span>${chipsHtml("int", INTENS, v.int || "", "radio")}</div>`;
+        break;
+      }
       case "partnerSolo": body = `<div class="field"><span>Wie</span>${chipsHtml("who", WHO, e ? whoOf(v) : (state.psWhoLast || "ik"), "radio")}</div><div class="form-grid">${date}${time}</div>`; break;
       default: {
         const c = ti.custom || {};
@@ -1086,6 +1112,17 @@ a.link { color: var(--rose); font-weight: 500; }
       case "weight": { const n = num(fd.get("value")); if (n == null || !(n >= 20 && n <= 400)) return err("Geef je gewicht in kg, bv. 64,5."); val = { value: Math.round(n * 10) / 10 }; break; }
       case "temp": { const n = num(fd.get("value")); if (n == null || !(n > 30 && n < 45)) return err("Geef een temperatuur zoals 36,5."); val = { value: n }; break; }
       case "journal": if (!String(fd.get("note") || "").trim()) return err("Schrijf iets."); break;
+      case "sport": {
+        const other = String(fd.get("kindOther") || "").trim();
+        const kind = other || fd.get("kind") || "";
+        if (!kind) return err("Kies een soort sport, of vul een andere in.");
+        const mn = parseInt(String(fd.get("min") || "").trim(), 10), km = num(fd.get("km"));
+        if (String(fd.get("min") || "").trim() && !(mn > 0 && mn < 1440)) return err("Geef de duur in minuten, bv. 45.");
+        val = { kind, min: mn > 0 ? mn : 0, km: km > 0 ? Math.round(km * 10) / 10 : 0, int: fd.get("int") || "" };
+        state.sportLast = kind;
+        if (other && !sportKinds().includes(other)) saveCfg({ sportKinds: [...(cfg().sportKinds || []), other] });
+        break;
+      }
       case "partnerSolo": val = { who: fd.get("who") || "ik" }; state.psWhoLast = val.who; break;
       default: {
         const c = ti.custom || {};
@@ -1103,7 +1140,7 @@ a.link { color: var(--rose); font-weight: 500; }
     obj.time = fd.get("time") != null ? String(fd.get("time") || "") : (obj.time || (d === todayStr() ? nowHM() : ""));
     put(obj);
     toast(ti.name + " bewaard");
-    if ((state.view === "medicatie" && type === "med") || (state.view === "gewicht" && type === "weight") || (state.view === "seks" && (type === "sex" || type === "partnerSolo"))) { if (type === "med") state.medDate = d; closeSheet(); } else openDay(d);
+    if ((state.view === "medicatie" && type === "med") || (state.view === "gewicht" && type === "weight") || (state.view === "seks" && (type === "sex" || type === "partnerSolo")) || (state.view === "sport" && type === "sport")) { if (type === "med") state.medDate = d; closeSheet(); } else openDay(d);
   }
 
   /* ---------- Google Agenda: afspraken maken, aanpassen, verwijderen ---------- */
@@ -1358,7 +1395,7 @@ a.link { color: var(--rose); font-weight: 500; }
     const show = c => {
       el.querySelectorAll(".c.on").forEach(x => x.classList.remove("on")); c.classList.add("on");
       const x = items[+c.dataset.i]; tip.hidden = false;
-      tip.innerHTML = `<b>${x.n}×</b><small>${esc(x.tip)}</small>`;
+      tip.innerHTML = `<b>${esc(x.v || x.n + "×")}</b><small>${esc(x.tip)}</small>`;
       const r = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
       tip.style.left = Math.min(Math.max(cr.left - r.left + cr.width / 2, 60), r.width - 60) + "px";
     };
@@ -1449,6 +1486,84 @@ a.link { color: var(--rose); font-weight: 500; }
           ${extras.length ? card("Extra", "", hbars(extras, n)) : ""}
         </div></div>`;
     bindCols("sxFreq", items); bindCols("psFreq", psItems);
+  }
+
+  /* ---------- Sport ---------- */
+  // Buckets for a period: weeks for 1–3 months, months beyond, quarters for very long periods.
+  function periodBuckets(key, from, t) {
+    const out = [], mon = addDays(t, -((parseD(t).getDay() + 6) % 7));
+    if (key === "1m" || key === "3m") {
+      const nw = key === "1m" ? 4 : 12;
+      for (let w = nw; w >= 0; w--) { const a = addDays(mon, -7 * w), b = addDays(a, 6); out.push({ a, b, lbl: nw > 6 && w % 2 ? "" : fmtShort(a).replace(/ (\w{3}).*/, " $1"), tip: "week van " + fmtShort(a), cur: w === 0 }); }
+      return { items: out, unit: "per week" };
+    }
+    const m0 = parseD(from.slice(0, 7) + "-01"), mt = parseD(t.slice(0, 7) + "-01");
+    const nm = (mt.getFullYear() - m0.getFullYear()) * 12 + mt.getMonth() - m0.getMonth() + 1, step = nm > 24 ? 3 : 1;
+    for (let k = 0; k < nm; k += step) {
+      const a = ymd(new Date(m0.getFullYear(), m0.getMonth() + k, 1)), b = ymd(new Date(m0.getFullYear(), m0.getMonth() + k + step, 0)), md = parseD(a);
+      out.push({ a, b, lbl: MONTHS[md.getMonth()].slice(0, 3) + (md.getMonth() === 0 || k === 0 ? " '" + String(md.getFullYear()).slice(2) : ""), tip: (step > 1 ? "kwartaal vanaf " : "") + MONTHS[md.getMonth()] + " " + md.getFullYear(), cur: b >= t });
+    }
+    return { items: out, unit: step > 1 ? "per kwartaal" : "per maand" };
+  }
+  const SP_RANGES = [["1m", "1 maand", 31], ["3m", "3 maanden", 92], ["6m", "6 maanden", 183], ["1j", "1 jaar", 366], ["alles", "Alles", 0]];
+  function spMonth() {
+    const t = todayStr(), m = state.spMonth || t.slice(0, 7);
+    const [y, mo] = m.split("-").map(Number), first = new Date(y, mo - 1, 1);
+    const off = (first.getDay() + 6) % 7, start = addDays(ymd(first), -off);
+    const weeks = Math.ceil((off + new Date(y, mo, 0).getDate()) / 7);
+    let cells = DSHORT.map(d => `<div class="dh">${d}</div>`).join("");
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = addDays(start, i), es = entriesOn(d).filter(e => e.type === "sport");
+      const lbl = fmtDate(d) + (es.length ? ", " + es.map(e => e.val.kind).join(", ") : "");
+      cells += `<button type="button" data-day="${d}" class="${d.slice(0, 7) !== m ? "out" : ""}${d === t ? " today" : ""}" aria-label="${esc(lbl)}">${parseD(d).getDate()}<span class="dt">${es.slice(0, 3).map(() => '<i class="s" style="background:var(--plus)"></i>').join("")}</span></button>`;
+    }
+    return `<div class="mini-head"><button class="icon-btn" data-spmonth="-1" aria-label="Vorige maand">‹</button><b>${MONTHS[mo - 1]} ${y}</b><button class="icon-btn" data-spmonth="1" aria-label="Volgende maand">›</button></div>
+      <div class="mini">${cells}</div><div class="mini-leg"><span><i style="background:var(--plus)"></i>gesport (één stip per keer)</span></div>`;
+  }
+  function renderSport() {
+    const t = todayStr();
+    const allSp = all("entry").filter(e => e.type === "sport" && e.date <= t).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+    const rng = SP_RANGES.find(r => r[0] === state.spRange) || SP_RANGES[1];
+    const from = rng[2] ? addDays(t, -rng[2] + 1) : (allSp[0] ? allSp[0].date : t);
+    const kinds = sportKinds();
+    const kindF = state.spKind && kinds.includes(state.spKind) ? state.spKind : "";
+    const src = allSp.filter(e => !kindF || e.val.kind === kindF);
+    const list = src.filter(e => e.date >= from);
+    const mins = l => l.reduce((x, e) => x + (+e.val.min || 0), 0);
+    const inR = (a, b) => src.filter(e => e.date >= a && e.date <= b);
+    const mon = addDays(t, -((parseD(t).getDay() + 6) % 7)), weeks = Math.max(1, (diffDays(from, t) + 1) / 7);
+    const last = src[src.length - 1], since = last ? diffDays(last.date, t) : null;
+    const wk = inR(mon, t), mo = inR(t.slice(0, 7) + "-01", t);
+    const { items: bk, unit } = periodBuckets(rng[0], from, t);
+    const useMin = mins(list) > 0;
+    const chartItems = bk.map(x => { const l = inR(x.a, x.b), m = mins(l); return { ...x, n: useMin ? m : l.length, v: useMin ? (m ? durTxt(m) : "0 min") + " · " + l.length + "×" : l.length + "×" }; });
+    const byKind = {}; list.forEach(e => { const k = e.val.kind || "Andere"; (byKind[k] = byKind[k] || { n: 0, m: 0 }); byKind[k].n++; byKind[k].m += +e.val.min || 0; });
+    const kindRows = Object.entries(byKind).sort((a, b) => b[1].n - a[1].n || b[1].m - a[1].m);
+    const kmax = Math.max(1, ...kindRows.map(r => r[1].n));
+    const km = list.reduce((x, e) => x + (+e.val.km || 0), 0);
+    const card = (title, sub, body) => `<div class="card"><div class="card-head"><h2>${title}</h2>${sub ? `<span class="sub">${sub}</span>` : ""}</div>${body}</div>`;
+    const oldType = customTypes().find(c => /^sport$/i.test((c.name || "").trim()));
+    const oldN = oldType ? all("entry").filter(e => e.type === oldType.id).length : 0;
+    viewEl.innerHTML = `<div class="page-head"><h1>Sport</h1><div class="actions" style="margin:0"><div class="range" role="group" aria-label="Periode">${SP_RANGES.map(r => `<button type="button" data-sprange="${r[0]}" aria-pressed="${r === rng}">${r[1]}</button>`).join("")}</div><button class="btn primary small" data-open-entry="sport" data-date="${t}">+ Registreren</button></div></div>
+      ${oldType ? `<div class="banner"><p>Je hebt een eigen registratie <b>${esc(oldType.name)}</b>${oldN ? ` met ${oldN} registratie${oldN === 1 ? "" : "s"}` : ""}. Wil je die overzetten naar dit tabblad? Ze krijgen dan de soort "Sport", die je daarna per keer kunt aanpassen.</p><button class="btn small primary" data-sport-migrate="${oldType.id}">Overzetten</button></div>` : ""}
+      <div class="range" role="group" aria-label="Soort sport" style="margin-bottom:16px">${["", ...kinds].map(k => `<button type="button" data-spkind="${esc(k)}" aria-pressed="${k === kindF}">${k ? (SPORT_EMOJI[k] || "🏃‍♀️") + " " + esc(k) : "Alle sporten"}</button>`).join("")}</div>
+      <div class="grid"><div class="col span-12"><div class="card"><div class="stats stats6">
+        <div><small>Laatste keer</small><b>${since == null ? "—" : since === 0 ? "vandaag" : since === 1 ? "gisteren" : since + " dagen"}</b><small>${last ? (since > 1 ? "geleden · " : "") + esc(last.val.kind) : ""}</small></div>
+        <div><small>Deze week</small><b>${wk.length}×</b><small>${mins(wk) ? esc(durTxt(mins(wk))) : "&nbsp;"}</small></div>
+        <div><small>Deze maand</small><b>${mo.length}×</b><small>${mins(mo) ? esc(durTxt(mins(mo))) : "&nbsp;"}</small></div>
+        <div><small>Gemiddeld</small><b>${(list.length / weeks).toFixed(1).replace(".", ",")}×</b><small>per week${mins(list) ? " · " + esc(durTxt(Math.round(mins(list) / weeks))) : ""}</small></div>
+        <div><small>In deze periode</small><b>${list.length}×</b><small>${mins(list) ? esc(durTxt(mins(list))) : esc(rng[1].toLowerCase())}</small></div>
+        <div><small>Afstand</small><b>${km ? (Math.round(km * 10) / 10).toString().replace(".", ",") + " km" : "—"}</b><small>in deze periode</small></div>
+      </div></div></div>
+      <div class="col span-8">
+        ${card("Kalender", "", spMonth())}
+        ${card(useMin ? "Minuten gesport" : "Hoe vaak", unit, allSp.length ? colChart("spFreq", chartItems) + `<p class="note-small">De lichtere staaf loopt nog. Beweeg over een staaf (of tik erop) voor de details.${useMin ? "" : " Vul de duur in om je minuten te zien."}</p>` : `<p class="empty">Nog niets geregistreerd. Tik op <b>+ Registreren</b>.</p>`)}
+        ${list.length ? card("Laatste keren", "", `<div class="items">${list.slice().reverse().slice(0, 10).map(e => entryItem(e, true)).join("")}</div>`) : ""}
+      </div><div class="col span-4">
+        ${kindRows.length ? card("Per soort", esc(rng[1].toLowerCase()), `<div class="hbars">${kindRows.map(([k, r]) => `<div class="hbar"><span>${SPORT_EMOJI[k] || "🏃‍♀️"} ${esc(k)}</span><span class="tr"><i style="width:${(r.n / kmax * 100).toFixed(1)}%;background:var(--plus)"></i></span><b>${r.n}× ${r.m ? `<small>${esc(durTxt(r.m))}</small>` : ""}</b></div>`).join("")}</div>`) : ""}
+        ${card("Je sporten", "", `<p class="explain">Kies bij het registreren een soort. Een andere sport vul je in bij <b>Andere sport</b>; die komt er dan bij als knop.</p><div class="pills">${kinds.map(k => `<span class="pill">${SPORT_EMOJI[k] || "🏃‍♀️"} ${esc(k)}</span>`).join("")}</div>`)}
+      </div></div>`;
+    bindCols("spFreq", chartItems);
   }
 
   /* ---------- Gewicht ---------- */
@@ -1704,11 +1819,30 @@ a.link { color: var(--rose); font-weight: 500; }
     if (ds.delEntry) {
       if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
       const x = data.items[ds.delEntry], d = x && x.date; remove(ds.delEntry); toast("Verwijderd");
-      if (x && ((state.view === "medicatie" && x.type === "med") || (state.view === "gewicht" && x.type === "weight") || (state.view === "seks" && (x.type === "sex" || x.type === "partnerSolo")))) closeSheet(); else openDay(d || todayStr()); return;
+      if (x && ((state.view === "medicatie" && x.type === "med") || (state.view === "gewicht" && x.type === "weight") || (state.view === "seks" && (x.type === "sex" || x.type === "partnerSolo")) || (state.view === "sport" && x.type === "sport"))) closeSheet(); else openDay(d || todayStr()); return;
     }
     if ("predAll" in ds) { state.predAll = !state.predAll; render(); return; }
     if ("wall" in ds) { state.wAll = !state.wAll; render(); return; }
     if (ds.sxmonth) { const [y, m] = (state.sxMonth || todayStr().slice(0, 7)).split("-").map(Number); state.sxMonth = ymd(new Date(y, m - 1 + +ds.sxmonth, 1)).slice(0, 7); render(); return; }
+    if ("more" in ds) {
+      ev.preventDefault();
+      const links = [["gewicht", "i-weight", "Gewicht"], ["seks", "i-heart", "Seks"], ["sport", "i-sport", "Sport"], ["instellingen", "i-set", "Instellingen"]];
+      openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Meer</h2><button class="icon-btn" data-close aria-label="Sluiten">×</button></div>
+        <nav class="more-list">${links.map(([v, ic, n]) => `<a href="#${v}" data-more-go${state.view === v ? ' aria-current="page"' : ""}><svg class="nav-ico"><use href="#${ic}"/></svg>${n}</a>`).join("")}</nav>`, { kind: "more" });
+      return;
+    }
+    if ("moreGo" in ds) { sheetEl.hidden = true; sheetMode = null; sheetBody.innerHTML = ""; document.body.style.overflow = ""; return; }
+    if (ds.sprange) { state.spRange = ds.sprange; render(); return; }
+    if ("spkind" in ds) { state.spKind = ds.spkind; render(); return; }
+    if (ds.spmonth) { const [y, m] = (state.spMonth || todayStr().slice(0, 7)).split("-").map(Number); state.spMonth = ymd(new Date(y, m - 1 + +ds.spmonth, 1)).slice(0, 7); render(); return; }
+    if (ds.sportMigrate) {
+      const id = ds.sportMigrate;
+      const ct = data.items[id] || {}, isNum = ct.input === "number", unit = (ct.unit || "").toLowerCase();
+      const numOf = e => (e.val && typeof e.val.value === "number" ? e.val.value : 0);
+      all("entry").filter(e => e.type === id).forEach(e => put({ ...e, type: "sport", val: { kind: "Sport", min: isNum && /min/.test(unit) ? Math.round(numOf(e)) : isNum && /^(u|uur|h)/.test(unit) ? Math.round(numOf(e) * 60) : 0, km: isNum && /km/.test(unit) ? numOf(e) : 0, int: "" }, note: [e.note, ct.input === "text" && e.val && e.val.value ? e.val.value : ""].filter(Boolean).join(" · ") }));
+      remove(id); saveCfg({ sportKinds: [...new Set([...(cfg().sportKinds || []), "Sport"])] });
+      toast("Overgezet naar het tabblad Sport"); render(); return;
+    }
     if (ds.pswho) { state.psWho = ds.pswho; render(); return; }
     if (ds.sxrange) { state.sxRange = ds.sxrange; render(); return; }
     if (ds.wrange) { state.wRange = ds.wrange; render(); return; }
