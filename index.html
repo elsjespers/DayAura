@@ -30,7 +30,7 @@
   --bg: #FBF5F2; --surface: #FFFFFF; --surface-2: #F8EDE9; --ink: #3D2A33; --muted: #806B74; --faint: #BCA8AF; --line: #F1E2DD;
   --rose: #B95F7E; --rose-soft: #F8E3E9; --peach: #E39C86; --peach-soft: #FCEAE2; --mauve: #8C6FA6; --mauve-soft: #EFE8F6;
   --plus: #4F8A6B; --plus-soft: #E2F0E8; --min: #B4475B; --min-soft: #F8E0E4; --warn: #A16C1B; --warn-soft: #F8EBD3;
-  --blue: #4A7FB0; --blue-soft: #E3EEF8;
+  --blue: #4A7FB0; --blue-soft: #E3EEF8; --chart-1: #B95F7E; --chart-2: #2F6FB8;
   --on-accent: #FFFFFF; --aura-1: #F9DCD6; --aura-2: #EBDDF3; --aura-3: #FCEBE1;
   --shadow: 0 1px 2px rgba(110, 50, 75, .05), 0 12px 32px rgba(110, 50, 75, .07);
   --f-display: "Fraunces", "Iowan Old Style", Georgia, serif;
@@ -42,7 +42,7 @@
     --bg: #1B1418; --surface: #251B21; --surface-2: #30242B; --ink: #F5E9EE; --muted: #C0AAB4; --faint: #806C76; --line: #3B2C34;
     --rose: #EA9DB6; --rose-soft: #43272F; --peach: #F0B39F; --peach-soft: #3F2A24; --mauve: #C2A9E0; --mauve-soft: #30293F;
     --plus: #8BC6A6; --plus-soft: #1F3229; --min: #F08F9E; --min-soft: #432229; --warn: #E2B46C; --warn-soft: #3A2E1B;
-    --blue: #8FB8E0; --blue-soft: #1F2C3A;
+    --blue: #8FB8E0; --blue-soft: #1F2C3A; --chart-1: #D9799A; --chart-2: #5E9EE8;
     --on-accent: #2A1620; --aura-1: #4B2B37; --aura-2: #322845; --aura-3: #45302A; --shadow: 0 1px 2px rgba(0,0,0,.3);
     color-scheme: dark;
   }
@@ -51,7 +51,7 @@
   --bg: #1B1418; --surface: #251B21; --surface-2: #30242B; --ink: #F5E9EE; --muted: #C0AAB4; --faint: #806C76; --line: #3B2C34;
   --rose: #EA9DB6; --rose-soft: #43272F; --peach: #F0B39F; --peach-soft: #3F2A24; --mauve: #C2A9E0; --mauve-soft: #30293F;
   --plus: #8BC6A6; --plus-soft: #1F3229; --min: #F08F9E; --min-soft: #432229; --warn: #E2B46C; --warn-soft: #3A2E1B;
-  --blue: #8FB8E0; --blue-soft: #1F2C3A;
+  --blue: #8FB8E0; --blue-soft: #1F2C3A; --chart-1: #D9799A; --chart-2: #5E9EE8;
   --on-accent: #2A1620; --aura-1: #4B2B37; --aura-2: #322845; --aura-3: #45302A; --shadow: 0 1px 2px rgba(0,0,0,.3);
   color-scheme: dark;
 }
@@ -91,8 +91,8 @@ body { padding-left: 236px; }
   .side { display: none; }
   body { padding-left: 0; }
   header.top { display: block; }
-  .bottom-nav { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
-  .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: 12px; border-radius: 14px; }
+  .bottom-nav { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; inset: auto 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: 11px; border-radius: 14px; min-width: 0; }
   .bottom-nav .nav-ico { width: 22px; height: 22px; }
   .bottom-nav a[aria-current="page"] { color: var(--rose); background: var(--rose-soft); }
 }
@@ -303,6 +303,31 @@ textarea.input { min-height: 70px; resize: vertical; }
 .version { margin: 14px 0 0; color: var(--faint); font-size: 12px; }
 a.link { color: var(--rose); font-weight: 500; }
 
+/* Weight */
+.wchart { position: relative; }
+.wchart svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.wchart .grid-l { stroke: var(--line); stroke-width: 1; }
+.wchart .ax { fill: var(--muted); font-size: 12px; font-family: var(--f-body); }
+.wchart .l-w { stroke: var(--chart-1); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.wchart .l-a { stroke: var(--chart-2); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.wchart .pt { fill: var(--chart-1); stroke: var(--surface); stroke-width: 2; }
+.wchart .goal { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.wchart .lbl { fill: var(--ink); font-size: 12px; font-weight: 500; font-family: var(--f-body); }
+.wchart .cross { stroke: var(--faint); stroke-width: 1; }
+.wchart .hov { fill: var(--surface); stroke: var(--chart-1); stroke-width: 3; }
+.wtip { position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 12px; padding: 6px 10px; font-size: 13px; white-space: nowrap; transform: translateX(-50%); }
+.wtip b { font-weight: 600; }
+.wtip small { display: block; color: var(--muted); }
+.wlegend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.wlegend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.range { display: flex; gap: 4px; flex-wrap: wrap; }
+.range button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+.range button[aria-pressed="true"] { background: var(--rose-soft); border-color: var(--rose); color: var(--ink); }
+.wform { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+.wform .btn { grid-column: span 2; }
+@media (max-width: 960px) { .wside { order: -1; } }
+.delta { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 /* Lock screen */
 .lock { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; place-items: center; padding: 24px; }
 .lock .box { width: min(320px, 100%); text-align: center; display: grid; gap: 14px; justify-items: center; }
@@ -330,6 +355,7 @@ a.link { color: var(--rose); font-weight: 500; }
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
     <symbol id="i-cycle" viewBox="0 0 24 24"><path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z"/></symbol>
     <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="M9.2 9.2l5.6 5.6"/></symbol>
+    <symbol id="i-weight" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8.5 9.5a5 5 0 0 1 7 0M12 12.2l1.6-2.6"/></symbol>
     <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   </defs>
 </svg>
@@ -344,6 +370,7 @@ a.link { color: var(--rose); font-weight: 500; }
     <a href="#kalender" data-view="kalender"><svg class="nav-ico"><use href="#i-cal"/></svg>Kalender</a>
     <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
     <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
+  <a href="#gewicht" data-view="gewicht"><svg class="nav-ico"><use href="#i-weight"/></svg>Gewicht</a>
     <a href="#instellingen" data-view="instellingen"><svg class="nav-ico"><use href="#i-set"/></svg>Instellingen</a>
   </nav>
   <div class="side-foot">Alleen voor jou · <a href="privacy.html">privacy</a></div>
@@ -368,6 +395,7 @@ a.link { color: var(--rose); font-weight: 500; }
   <a href="#kalender" data-view="kalender"><svg class="nav-ico"><use href="#i-cal"/></svg>Kalender</a>
   <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
   <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
+  <a href="#gewicht" data-view="gewicht"><svg class="nav-ico"><use href="#i-weight"/></svg>Gewicht</a>
   <a href="#instellingen" data-view="instellingen"><svg class="nav-ico"><use href="#i-set"/></svg>Meer</a>
 </nav>
 
@@ -382,7 +410,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.2";
+  const APP_VERSION = "1.3";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -404,6 +432,7 @@ a.link { color: var(--rose); font-weight: 500; }
   const fmtShort = s => { const d = parseD(s); return d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 3); };
   const fmtLong = s => { const d = parseD(s); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); };
   const inDays = n => n === 0 ? "vandaag" : n === 1 ? "morgen" : n === -1 ? "gisteren" : n > 0 ? "over " + n + " dagen" : Math.abs(n) + " dagen geleden";
+  const kg = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") + " kg";
   const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
   const lsGet = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? def : v; } catch (e) { return def; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -421,7 +450,8 @@ a.link { color: var(--rose); font-weight: 500; }
     sex:     { name: "Seks", emoji: "❤️", color: "#B4475B", one: false },
     med:     { name: "Medicatie", emoji: "💊", color: "#4F8A6B", one: false },
     temp:    { name: "Temperatuur", emoji: "🌡️", color: "#A16C1B", one: true },
-    journal: { name: "Dagboek", emoji: "📝", color: "#806B74", one: true }
+    journal: { name: "Dagboek", emoji: "📝", color: "#806B74", one: true },
+    weight:  { name: "Gewicht", emoji: "⚖️", color: "#2F6FB8", one: true }
   };
   const PALETTE = ["#B95F7E", "#E39C86", "#8C6FA6", "#4F8A6B", "#A16C1B", "#4A7FB0", "#806B74"];
   const EMOJIS = ["💧", "🏃‍♀️", "🧘‍♀️", "🚶‍♀️", "🚴‍♀️", "🏊‍♀️", "💪", "⚖️", "😴", "🛌", "☕", "🍷", "🍫", "🥗", "🍎", "🚭", "🤕", "🤧", "🤒", "🧠", "😊", "😢", "😡", "😰", "🥰", "💋", "🍆", "🧴", "🌸", "🌙", "☀️", "⭐", "💉", "🩺", "🦷", "💅", "💇‍♀️", "📚", "💼", "🏠", "👶", "🐶", "🎉", "✈️", "💰", "📝", "✅", "❗"];
@@ -434,7 +464,7 @@ a.link { color: var(--rose); font-weight: 500; }
   if (!data.tomb) data.tomb = {};
   const persist = () => lsSet(DATA_KEY, data);
   const all = kind => Object.values(data.items).filter(x => x.kind === kind);
-  const DEFAULT_CFG = () => ({ cycleLen: 28, periodLen: 5, luteal: 14, showFertile: true, showPred: true, quick: ["period", "symptom", "mood", "sex", "med", "temp", "journal"] });
+  const DEFAULT_CFG = () => ({ cycleLen: 28, periodLen: 5, luteal: 14, showFertile: true, showPred: true, quick: ["period", "symptom", "mood", "sex", "med", "temp", "weight", "journal"] });
   const cfg = () => ({ ...DEFAULT_CFG(), ...(data.items.cfg || {}) });
   function put(obj) {
     obj.updated = new Date().toISOString();
@@ -504,6 +534,7 @@ a.link { color: var(--rose); font-weight: 500; }
       case "sex": return [(SEX_PROT.find(p => p[0] === v.prot) || [0, ""])[1], ...(v.tags || [])].filter(Boolean).join(" · ");
       case "med": return [v.name, v.dose].filter(Boolean).join(" · ");
       case "temp": return v.value ? String(v.value).replace(".", ",") + " °C" : "";
+      case "weight": return v.value ? kg(v.value) : "";
       case "journal": return "";
       default: {
         const c = t.custom; if (!c) return "";
@@ -760,7 +791,7 @@ a.link { color: var(--rose); font-weight: 500; }
   }
 
   /* ---------- App state & routing ---------- */
-  const VIEWS = ["vandaag", "kalender", "cyclus", "medicatie", "instellingen"];
+  const VIEWS = ["vandaag", "kalender", "cyclus", "medicatie", "gewicht", "instellingen"];
   const state = { view: "vandaag", month: todayStr().slice(0, 7), editing: false, medDate: "" };
   function route() {
     const h = location.hash.replace("#", "");
@@ -771,7 +802,7 @@ a.link { color: var(--rose); font-weight: 500; }
   function render() {
     document.querySelectorAll("[data-view]").forEach(a => a.setAttribute("aria-current", a.dataset.view === state.view ? "page" : "false"));
     renderBanner();
-    ({ vandaag: renderToday, kalender: renderCalendar, cyclus: renderCycle, medicatie: renderMeds, instellingen: renderSettings })[state.view]();
+    ({ vandaag: renderToday, kalender: renderCalendar, cyclus: renderCycle, medicatie: renderMeds, gewicht: renderWeight, instellingen: renderSettings })[state.view]();
   }
   function renderBanner() {
     let html = "";
@@ -963,6 +994,7 @@ a.link { color: var(--rose); font-weight: 500; }
           <div class="form-grid"><label class="field"><span>Naam (bij ander)</span><input class="input" name="name" value="${esc(v.medId ? "" : v.name || "")}" placeholder="bv. Ibuprofen"></label><label class="field"><span>Dosis</span><input class="input" name="dose" value="${esc(v.dose || "")}" placeholder="bv. 400 mg"></label></div>`;
         break;
       }
+      case "weight": body = `<label class="field"><span>Gewicht (kg)</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value ? String(v.value).replace(".", ",") : "")}" placeholder="bv. 64,5" autofocus></label>`; break;
       case "temp": body = `<div class="form-grid">${time}<label class="field"><span>Temperatuur (°C)</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value ? String(v.value).replace(".", ",") : "")}" placeholder="36,5" autofocus></label></div>`; break;
       case "journal": break;
       default: {
@@ -1002,6 +1034,7 @@ a.link { color: var(--rose); font-weight: 500; }
         if (!val.name) return err("Kies een medicijn of geef een naam.");
         break;
       }
+      case "weight": { const n = num(fd.get("value")); if (n == null || !(n >= 20 && n <= 400)) return err("Geef je gewicht in kg, bv. 64,5."); val = { value: Math.round(n * 10) / 10 }; break; }
       case "temp": { const n = num(fd.get("value")); if (n == null || !(n > 30 && n < 45)) return err("Geef een temperatuur zoals 36,5."); val = { value: n }; break; }
       case "journal": if (!String(fd.get("note") || "").trim()) return err("Schrijf iets."); break;
       default: {
@@ -1020,7 +1053,7 @@ a.link { color: var(--rose); font-weight: 500; }
     obj.time = fd.get("time") != null ? String(fd.get("time") || "") : (obj.time || (d === todayStr() ? nowHM() : ""));
     put(obj);
     toast(ti.name + " bewaard");
-    if (state.view === "medicatie" && type === "med") { state.medDate = d; closeSheet(); } else openDay(d);
+    if ((state.view === "medicatie" && type === "med") || (state.view === "gewicht" && type === "weight")) { if (type === "med") state.medDate = d; closeSheet(); } else openDay(d);
   }
 
   /* ---------- Google Agenda: afspraken maken, aanpassen, verwijderen ---------- */
@@ -1245,6 +1278,95 @@ a.link { color: var(--rose); font-weight: 500; }
     if (sheetMode && sheetMode.kind === "day") openDay(sheetMode.date); else render();
   }
 
+  /* ---------- Gewicht ---------- */
+  const RANGES = [["1m", "1 maand", 31], ["3m", "3 maanden", 92], ["6m", "6 maanden", 183], ["1j", "1 jaar", 366], ["alles", "Alles", 0]];
+  const weights = () => all("entry").filter(e => e.type === "weight" && e.val && e.val.value).sort((a, b) => a.date.localeCompare(b.date));
+  // Weight on or just before a day (for "change since").
+  const weightAt = (list, d) => { let r = null; for (const e of list) { if (e.date <= d) r = e; else break; } return r; };
+  // Trailing 7-day average: smooths out day-to-day water swings.
+  const avg7 = (list, i) => { const d0 = addDays(list[i].date, -6); const w = list.filter((e, j) => j <= i && e.date >= d0).map(e => +e.val.value); return mean(w); };
+  function deltaTxt(n) { if (n == null || isNaN(n)) return "—"; const r = Math.round(n * 10) / 10; return (r > 0 ? "+" : r < 0 ? "−" : "±") + Math.abs(r).toFixed(1).replace(".", ",") + " kg"; }
+  function renderWeight() {
+    const c = cfg(), t = todayStr(), list = weights();
+    const rng = RANGES.find(r => r[0] === state.wRange) || RANGES[1];
+    const from = rng[2] ? addDays(t, -rng[2]) : (list[0] ? list[0].date : t);
+    const shown = list.filter(e => e.date >= from);
+    const last = list[list.length - 1];
+    const ch = days => { if (!last) return null; const p = weightAt(list, addDays(last.date, -days)); return p && p !== last ? last.val.value - p.val.value : null; };
+    const goal = +c.weightGoal || 0, height = +c.height || 0;
+    const bmi = last && height ? last.val.value / Math.pow(height / 100, 2) : 0;
+    const todayW = findOne(t, "weight");
+    viewEl.innerHTML = `<div class="page-head"><h1>Gewicht</h1></div>
+      <div class="grid"><div class="col span-8">
+        <div class="card"><div class="card-head"><h2>Verloop</h2><div class="range" role="group" aria-label="Periode">${RANGES.map(r => `<button type="button" data-wrange="${r[0]}" aria-pressed="${r === rng}">${r[1]}</button>`).join("")}</div></div>
+          ${shown.length >= 2 ? `<div class="wchart" id="wchart"></div>
+            <div class="wlegend"><span><i style="border-color:var(--chart-1)"></i>gewicht</span><span><i style="border-color:var(--chart-2)"></i>gemiddelde over 7 dagen</span>${goal ? `<span><i style="border-color:var(--muted);border-top-style:dashed"></i>doel</span>` : ""}</div>`
+          : `<p class="empty">${list.length ? "Te weinig metingen in deze periode voor een grafiek. Kies een langere periode." : "Nog geen gewicht geregistreerd. Vul hiernaast je gewicht in; na twee metingen verschijnt hier je grafiek."}</p>`}
+        </div>
+        <div class="card"><div class="card-head"><h2>Metingen</h2><span class="sub">${list.length} in totaal</span></div>
+          ${list.length ? `<div class="items">${list.slice().reverse().slice(0, state.wAll ? 1e9 : 10).map((e, i, arr) => { const prev = arr[i + 1]; const d = prev ? e.val.value - prev.val.value : null; return `<button class="item" data-edit-entry="${e.id}"><span class="badge" style="background:var(--blue-soft)">⚖️</span><div><div class="t1">${esc(kg(e.val.value))}</div><div class="t2">${esc(fmtDate(e.date))}${e.note ? " · " + esc(e.note) : ""}</div></div><span class="delta muted">${d == null ? "" : esc(deltaTxt(d))}</span></button>`; }).join("")}</div>${list.length > 10 ? `<div class="actions"><button class="btn small ghost" data-wall>${state.wAll ? "Minder tonen" : "Alle " + list.length + " metingen tonen"}</button></div>` : ""}` : `<p class="empty">Nog geen metingen.</p>`}
+        </div>
+        <div class="card"><div class="card-head"><h2>Doel en lengte</h2></div>
+          <form id="wCfgForm" class="stack"><div class="form-grid"><label class="field"><span>Doelgewicht (kg)</span><input class="input" name="goal" inputmode="decimal" value="${goal ? esc(String(goal).replace(".", ",")) : ""}" placeholder="optioneel"></label>
+            <label class="field"><span>Lengte (cm)</span><input class="input" name="height" inputmode="numeric" value="${height || ""}" placeholder="voor BMI"></label></div>
+            <div class="form-actions"><div class="right"><button class="btn small">Bewaren</button></div></div></form>
+        </div>
+      </div><div class="col span-4 wside">
+        <div class="card"><div class="card-head"><h2>Wegen</h2></div>
+          <form id="wForm" class="wform"><label class="field"><span>Dag</span><input class="input" type="date" name="date" value="${t}" max="${t}" required></label>
+            <label class="field"><span>Kg</span><input class="input" name="value" inputmode="decimal" placeholder="${last ? esc(String(last.val.value).replace(".", ",")) : "bv. 64,5"}" value="${todayW ? esc(String(todayW.val.value).replace(".", ",")) : ""}" required></label>
+            <button class="btn primary">Bewaren</button></form>
+          <p class="form-error" id="wErr" hidden style="margin-top:10px"></p>
+        </div>
+        <div class="card"><div class="card-head"><h2>Cijfers</h2></div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div><small>Nu</small><b>${last ? esc(kg(last.val.value)) : "—"}</b><small>${last ? esc(fmtShort(last.date)) : ""}</small></div>
+          <div><small>Sinds 7 dagen</small><b>${esc(deltaTxt(ch(7)))}</b><small>&nbsp;</small></div>
+          <div><small>Sinds 30 dagen</small><b>${esc(deltaTxt(ch(30)))}</b><small>&nbsp;</small></div>
+          <div><small>In deze periode</small><b>${shown.length >= 2 ? esc(deltaTxt(shown[shown.length - 1].val.value - shown[0].val.value)) : "—"}</b><small>${esc(rng[1].toLowerCase())}</small></div>
+          ${goal ? `<div><small>Doel</small><b>${esc(kg(goal))}</b><small>${last ? (Math.abs(last.val.value - goal) < .05 ? "bereikt!" : "nog " + esc(kg(Math.abs(last.val.value - goal)))) : ""}</small></div>` : ""}
+          ${bmi ? `<div><small>BMI</small><b>${bmi.toFixed(1).replace(".", ",")}</b><small>bij ${height} cm</small></div>` : ""}
+        </div></div>
+      </div></div>`;
+    if (shown.length >= 2) { const draw = () => { const el = $("#wchart"); if (el) drawWeightChart(el, shown, list, goal); }; draw(); state.wRedraw = draw; } else state.wRedraw = null;
+  }
+  function drawWeightChart(el, shown, list, goal) {
+    const W = Math.max(300, Math.round(el.clientWidth || 720)), H = W < 520 ? 220 : 280, L = 40, Rt = 12, T = 16, B = 30;
+    const pts = shown.map(e => ({ d: e.date, v: +e.val.value, a: avg7(list, list.indexOf(e)), e }));
+    let lo = Math.min(...pts.map(p => Math.min(p.v, p.a))), hi = Math.max(...pts.map(p => Math.max(p.v, p.a)));
+    if (goal && goal > lo - 5 && goal < hi + 5) { lo = Math.min(lo, goal); hi = Math.max(hi, goal); }
+    const span0 = Math.max(hi - lo, 1);
+    const step = [0.5, 1, 2, 5, 10, 20].find(s => span0 / s <= 5) || 50;
+    lo = Math.floor((lo - span0 * .08) / step) * step; hi = Math.ceil((hi + span0 * .08) / step) * step;
+    const d0 = pts[0].d, days = Math.max(1, diffDays(d0, pts[pts.length - 1].d));
+    const x = d => L + diffDays(d0, d) / days * (W - L - Rt), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    let g = "";
+    for (let v = lo; v <= hi + 1e-9; v += step) g += `<line class="grid-l" x1="${L}" x2="${W - Rt}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ax" x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${(Math.round(v * 10) / 10).toString().replace(".", ",")}</text>`;
+    const nT = Math.min(W < 520 ? 3 : 5, days + 1);
+    for (let i = 0; i < nT; i++) { const d = addDays(d0, Math.round(i * days / Math.max(1, nT - 1))); g += `<text class="ax" x="${x(d).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === nT - 1 ? "end" : "middle"}">${esc(fmtShort(d))}</text>`; }
+    if (goal && goal >= lo && goal <= hi) g += `<line class="goal" x1="${L}" x2="${W - Rt}" y1="${y(goal).toFixed(1)}" y2="${y(goal).toFixed(1)}"/><text class="ax" x="${W - Rt}" y="${(y(goal) - 6).toFixed(1)}" text-anchor="end">doel ${esc(kg(goal))}</text>`;
+    const path = k => pts.map((p, i) => (i ? "L" : "M") + x(p.d).toFixed(1) + "," + y(p[k]).toFixed(1)).join("");
+    const lastP = pts[pts.length - 1];
+    const dots = pts.length <= 60 ? pts.map(p => `<circle class="pt" cx="${x(p.d).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4"/>`).join("") : "";
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gewicht van ${esc(fmtLong(pts[0].d))} tot ${esc(fmtLong(lastP.d))}: van ${esc(kg(pts[0].v))} naar ${esc(kg(lastP.v))}">
+      ${g}<path class="l-a" d="${path("a")}"/><path class="l-w" d="${path("v")}"/>${dots}
+      <circle class="pt" cx="${x(lastP.d).toFixed(1)}" cy="${y(lastP.v).toFixed(1)}" r="5"/>
+      <line class="cross" id="wCross" y1="${T}" y2="${H - B}" visibility="hidden"/><circle class="hov" id="wHov" r="6" visibility="hidden"/>
+      <rect x="${L}" y="0" width="${W - L - Rt}" height="${H}" fill="transparent" id="wHit"/></svg><div class="wtip" id="wTip" hidden></div>`;
+    const svg = el.querySelector("svg"), cross = el.querySelector("#wCross"), hov = el.querySelector("#wHov"), tip = el.querySelector("#wTip");
+    const show = ev => {
+      const r = svg.getBoundingClientRect(), vx = (ev.clientX - r.left) / r.width * W;
+      let best = pts[0]; pts.forEach(p => { if (Math.abs(x(p.d) - vx) < Math.abs(x(best.d) - vx)) best = p; });
+      const px = x(best.d), py = y(best.v);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      hov.setAttribute("cx", px); hov.setAttribute("cy", py); hov.setAttribute("visibility", "visible");
+      tip.hidden = false; tip.innerHTML = `<b>${esc(kg(best.v))}</b><small>${esc(fmtDate(best.d))} · gem. ${esc(kg(best.a))}</small>`;
+      const left = Math.min(Math.max(px / W * r.width, 70), r.width - 70); tip.style.left = left + "px";
+      tip.style.top = Math.max(0, py / H * r.height - 58) + "px";
+    };
+    const hide = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); hov.setAttribute("visibility", "hidden"); };
+    svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show); svg.addEventListener("pointerleave", hide);
+  }
+
   /* ---------- Instellingen ---------- */
   function renderCloudCard() {
     const el = $("#cloudCard"); if (!el) return;
@@ -1409,8 +1531,10 @@ a.link { color: var(--rose); font-weight: 500; }
     if (ds.delEntry) {
       if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
       const x = data.items[ds.delEntry], d = x && x.date; remove(ds.delEntry); toast("Verwijderd");
-      if (state.view === "medicatie" && x && x.type === "med") closeSheet(); else openDay(d || todayStr()); return;
+      if (x && ((state.view === "medicatie" && x.type === "med") || (state.view === "gewicht" && x.type === "weight"))) closeSheet(); else openDay(d || todayStr()); return;
     }
+    if ("wall" in ds) { state.wAll = !state.wAll; render(); return; }
+    if (ds.wrange) { state.wRange = ds.wrange; render(); return; }
     if (ds.medDay) { state.medDate = ds.medDay === "0" ? todayStr() : addDays(state.medDate || todayStr(), +ds.medDay); render(); return; }
     if (ds.month) {
       if (ds.month === "0") state.month = todayStr().slice(0, 7);
@@ -1435,6 +1559,20 @@ a.link { color: var(--rose); font-weight: 500; }
   });
   document.addEventListener("submit", async ev => {
     const f = ev.target; ev.preventDefault();
+    if (f.id === "wForm") {
+      const fd = new FormData(f), d = fd.get("date"), n = Number(String(fd.get("value") || "").trim().replace(",", "."));
+      const er = $("#wErr");
+      if (!isDate(d) || d > todayStr()) { er.textContent = "Kies een dag, niet in de toekomst."; er.hidden = false; return; }
+      if (!(n >= 20 && n <= 400)) { er.textContent = "Geef je gewicht in kg, bv. 64,5."; er.hidden = false; return; }
+      const ex = findOne(d, "weight");
+      put({ ...(ex || { id: uid(), kind: "entry", type: "weight", date: d, note: "" }), time: ex ? ex.time : (d === todayStr() ? nowHM() : ""), val: { value: Math.round(n * 10) / 10 } });
+      toast((ex ? "Aangepast: " : "Bewaard: ") + kg(n) + " op " + fmtShort(d)); render(); return;
+    }
+    if (f.id === "wCfgForm") {
+      const fd = new FormData(f), g = Number(String(fd.get("goal") || "").replace(",", ".")), h = parseInt(fd.get("height"), 10);
+      saveCfg({ weightGoal: g >= 20 && g <= 400 ? Math.round(g * 10) / 10 : 0, height: h >= 100 && h <= 250 ? h : 0 });
+      toast("Bewaard"); render(); return;
+    }
     if (f.id === "eventForm") saveEvent(f);
     else if (f.id === "entryForm") saveEntry(f);
     else if (f.id === "medForm") saveMed(f);
@@ -1461,6 +1599,7 @@ a.link { color: var(--rose); font-weight: 500; }
   document.addEventListener("change", e => { if (e.target.id === "medDateInp" && isDate(e.target.value)) { state.medDate = e.target.value; render(); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheetEl.hidden) closeSheet(); });
   window.addEventListener("hashchange", route);
+  let rsz = null; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (state.view === "gewicht" && state.wRedraw) state.wRedraw(); }, 150); });
 
   /* ---------- Start ---------- */
   applyTheme();
