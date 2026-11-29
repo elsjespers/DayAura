@@ -173,7 +173,10 @@ button.item:hover { background: var(--surface-2); }
 .item .t1 { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .t2 { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .amt { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.ev-item { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); align-items: start; }
+.ev-item { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; width: 100%; text-align: left; text-decoration: none; color: var(--ink); align-items: start; border-radius: 10px; }
+button.ev-item:hover { background: var(--surface-2); }
+.sub-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 18px 0 6px; }
+.sub-head h3 { margin: 0 !important; }
 .ev-item:last-child { border-bottom: 0; }
 .ev-item .tm { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
 .ev-item .tt { font-weight: 500; border-left: 3px solid var(--cal, var(--blue)); padding-left: 10px; min-width: 0; overflow-wrap: anywhere; }
@@ -375,7 +378,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.0.1";
+  const APP_VERSION = "1.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -568,9 +571,12 @@ a.link { color: var(--rose); font-weight: 500; }
   /* ---------- Google: Drive (sync) + Calendar (read) ---------- */
   const CLIENT_ID = String(window.DAYAURA_GOOGLE_CLIENT_ID || "");
   const SYNC_KEY = "dayaura-sync-v1", GCAL_KEY = "dayaura-gcal-v1", GAPI = "https://www.googleapis.com";
-  const SCOPES = ["https://www.googleapis.com/auth/drive.appdata", "https://www.googleapis.com/auth/calendar.readonly", "https://www.googleapis.com/auth/userinfo.email"].join(" ");
+  const SCOPES = ["https://www.googleapis.com/auth/drive.appdata", "https://www.googleapis.com/auth/calendar.readonly", "https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/userinfo.email"].join(" ");
+  // Raised whenever SCOPES changes, so an existing connection is asked once for the extra permission.
+  const SCOPE_V = 2;
   const cloud = { st: lsGet(SYNC_KEY, {}) || {}, token: "", exp: 0, busy: false, err: "", syncedNow: false, timer: null, seq: 0 };
-  try { const t = JSON.parse(sessionStorage.getItem(SYNC_KEY) || "null"); if (t && t.exp > Date.now()) { cloud.token = t.token; cloud.exp = t.exp; } } catch (e) {}
+  try { const t = JSON.parse(sessionStorage.getItem(SYNC_KEY) || "null"); if (t && t.exp > Date.now() && cloud.st.scopeV === SCOPE_V) { cloud.token = t.token; cloud.exp = t.exp; } } catch (e) {}
+  const needsConsent = () => cloud.st.connected && cloud.st.scopeV !== SCOPE_V;
   const cloudSave = () => lsSet(SYNC_KEY, cloud.st);
   const cloudOn = () => !!(CLIENT_ID && cloud.st.connected);
   const driveOn = () => cloudOn() && cloud.st.drive !== false;
@@ -607,11 +613,12 @@ a.link { color: var(--rose); font-weight: 500; }
     await loadGis();
     await new Promise((res, rej) => {
       const tc = google.accounts.oauth2.initTokenClient({
-        client_id: CLIENT_ID, scope: SCOPES, prompt: cloud.st.connected ? "" : "consent", login_hint: cloud.st.email || undefined,
+        client_id: CLIENT_ID, scope: SCOPES, prompt: cloud.st.connected && !needsConsent() ? "" : "consent", login_hint: cloud.st.email || undefined,
         callback: r => {
           if (r.error) return rej(new Error(r.error === "access_denied" ? "Je gaf geen toestemming." : r.error));
           cloud.token = r.access_token; cloud.exp = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000;
           cloud.granted = r.scope || "";
+          cloud.st.scopeV = SCOPE_V; cloudSave();
           try { sessionStorage.setItem(SYNC_KEY, JSON.stringify({ token: cloud.token, exp: cloud.exp })); } catch (e) {}
           res();
         },
@@ -671,11 +678,11 @@ a.link { color: var(--rose); font-weight: 500; }
       last = ymd(e); if (last > start && endTime === "00:00") last = addDays(last, -1);
     }
     if (last < start) last = start;
-    return { id: cal.id + "/" + ev.id, cal: cal.id, title: ev.summary || "(geen titel)", start, last, time, endTime, allDay, loc: ev.location || "", link: ev.htmlLink || "" };
+    return { id: cal.id + "/" + ev.id, eid: ev.id, cal: cal.id, title: ev.summary || "(geen titel)", start, last, time, endTime, allDay, loc: ev.location || "", desc: ev.description || "", link: ev.htmlLink || "", recurring: !!ev.recurringEventId };
   }
   async function calFetch(month) {
     const list = await api(`${GAPI}/calendar/v3/users/me/calendarList?maxResults=250`);
-    const cals = (list.items || []).map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: c.backgroundColor || "#4A7FB0", primary: !!c.primary, selected: c.selected !== false }));
+    const cals = (list.items || []).map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: c.backgroundColor || "#4A7FB0", primary: !!c.primary, selected: c.selected !== false, role: c.accessRole || "reader" }));
     if (!cloud.st.calOff) cloud.st.calOff = cals.filter(c => !c.selected).map(c => c.id);
     const off = new Set(cloud.st.calOff);
     const { from, to } = calWindow(month);
@@ -738,6 +745,7 @@ a.link { color: var(--rose); font-weight: 500; }
     let html = "";
     if (cloud.busy) html = `<span>Synchroniseren met Google…</span>`;
     else if (cloud.err) html = `<span>Synchroniseren lukte niet.</span><button type="button" data-cloud-sync>Opnieuw</button><small>${esc(cloud.err)}</small>`;
+    else if (needsConsent()) html = `<span>Geef DayAura toestemming om afspraken in je agenda te maken.</span><button type="button" data-cloud-sync>Toestaan</button>`;
     else if (!tokenOk() && (!cloud.syncedNow || cloud.st.dirty)) html = `<span>${cloud.st.dirty ? "Wijzigingen nog niet in je Drive." : "Haal je agenda en registraties op."}</span><button type="button" data-cloud-sync>↻ Synchroniseren</button>`;
     el.hidden = !html; el.className = "sync-pill" + (cloud.err ? " warn" : ""); el.innerHTML = html;
   }
@@ -821,8 +829,8 @@ a.link { color: var(--rose); font-weight: 500; }
       <span class="amt">${showDate ? esc(fmtShort(e.date)) + " " : ""}${esc(e.time || "")}</span></button>`;
   }
   function eventItems(list) {
-    return list.map(ev => `<a class="ev-item" ${ev.link ? `href="${esc(ev.link)}" target="_blank" rel="noopener"` : ""} style="--cal:${esc(ev.color || "")}">
-      <span class="tm">${ev.allDay ? "hele dag" : esc(ev.time)}</span><span class="tt">${esc(ev.title)}${ev.loc ? `<small>${esc(ev.loc)}</small>` : ""}</span></a>`).join("");
+    return list.map(ev => `<button class="ev-item" data-ev="${esc(ev.id)}" style="--cal:${esc(ev.color || "")}">
+      <span class="tm">${ev.allDay ? "hele dag" : esc(ev.time)}</span><span class="tt">${esc(ev.title)}${ev.loc ? `<small>${esc(ev.loc)}</small>` : ""}</span></button>`).join("");
   }
   function calHint() {
     if (!CLIENT_ID) return "";
@@ -870,7 +878,8 @@ a.link { color: var(--rose); font-weight: 500; }
         <div class="card"><div class="card-head"><h2>Medicatie vandaag</h2><a class="sub link" href="#medicatie">beheren</a></div>${doseList(t)}</div>
         <div class="card"><div class="card-head"><h2>Agenda</h2><span class="sub">${calOn() && gcal.fetched ? "bijgewerkt " + agoText(gcal.fetched) : ""}</span></div>
           ${calHint() || `<h3 class="eyebrow" style="margin:0 0 4px">Vandaag</h3>${evToday.length ? `<div>${eventItems(evToday)}</div>` : `<p class="empty">Geen afspraken.</p>`}
-          <h3 class="eyebrow" style="margin:14px 0 4px">Morgen</h3>${evTomorrow.length ? `<div>${eventItems(evTomorrow)}</div>` : `<p class="empty">Geen afspraken.</p>`}`}
+          <h3 class="eyebrow" style="margin:14px 0 4px">Morgen</h3>${evTomorrow.length ? `<div>${eventItems(evTomorrow)}</div>` : `<p class="empty">Geen afspraken.</p>`}
+          <div class="actions"><button class="btn small soft" data-new-ev="${t}">+ Afspraak</button></div>`}
         </div>
       </div></div>`;
   }
@@ -902,7 +911,7 @@ a.link { color: var(--rose); font-weight: 500; }
     }
     const needFetch = calOn() && tokenOk() && gcal.fetched && (ymd(first) < gcal.from || ymd(new Date(y, m, 1)) > gcal.to);
     viewEl.innerHTML = `<div class="page-head"><h1>${MONTHS[m - 1]} ${y}</h1>
-        <div class="stepper"><button class="icon-btn" data-month="-1" aria-label="Vorige maand">‹</button><button class="btn small ghost" data-month="0">Vandaag</button><button class="icon-btn" data-month="1" aria-label="Volgende maand">›</button></div></div>
+        <div class="stepper">${calOn() ? `<button class="btn small soft" data-new-ev="${state.month === todayStr().slice(0, 7) ? todayStr() : state.month + "-01"}">+ Afspraak</button>` : ""}<button class="icon-btn" data-month="-1" aria-label="Vorige maand">‹</button><button class="btn small ghost" data-month="0">Vandaag</button><button class="icon-btn" data-month="1" aria-label="Volgende maand">›</button></div></div>
       <div class="card"><div class="cal-grid">${cells}</div>
         <div class="legend"><span><i class="per"></i>menstruatie</span>${cfg().showPred ? `<span><i class="pred"></i>verwacht</span>` : ""}${cfg().showFertile ? `<span><i class="fert"></i>vruchtbaar</span><span><i class="ovu"></i>eisprong</span>` : ""}<span><i style="background:var(--peach)"></i>registraties</span>${calOn() ? `<span><i style="background:var(--blue)"></i>Google Agenda</span>` : ""}</div>
         ${calOn() && !tokenOk() && gcal.fetched && (ymd(first) < gcal.from || ymd(new Date(y, m, 1)) > gcal.to) ? `<p class="explain" style="margin-top:12px">Afspraken voor deze maand zijn nog niet opgehaald. <button class="btn small" data-cloud-sync>↻ Ophalen</button></p>` : ""}
@@ -926,7 +935,7 @@ a.link { color: var(--rose); font-weight: 500; }
       ${pills.length ? `<div class="pills">${pills.join("")}</div>` : ""}
       <h3>Registraties</h3>${es.length ? `<div class="items">${es.map(e => entryItem(e)).join("")}</div>` : `<p class="empty">Nog niets geregistreerd.</p>`}
       <h3>Toevoegen</h3><div class="quick">${types.map(k => { const ti = typeInfo(k); return `<button class="qbtn" data-open-entry="${k}" data-date="${d}"><span class="em">${ti.emoji}</span>${esc(ti.name)}</button>`; }).join("")}</div>
-      ${calOn() ? `<h3>Google Agenda</h3>${evs.length ? eventItems(evs) : `<p class="empty">Geen afspraken.</p>`}` : ""}
+      ${calOn() ? `<div class="sub-head"><h3>Google Agenda</h3><button class="btn small soft" data-new-ev="${d}">+ Afspraak</button></div>${evs.length ? eventItems(evs) : `<p class="empty">Geen afspraken.</p>`}` : ""}
       ${dosesFor(d).length ? `<h3>Medicatie</h3>${doseList(d)}` : ""}`, { kind: "day", date: d });
   }
   const chipsHtml = (name, opts, sel, type) => `<div class="chips">${opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; const on = Array.isArray(sel) ? sel.includes(v) : sel === v; return `<label class="chip"><input type="${type}" name="${name}" value="${esc(v)}"${on ? " checked" : ""}><span>${esc(l)}</span></label>`; }).join("")}</div>`;
@@ -1007,6 +1016,98 @@ a.link { color: var(--rose); font-weight: 500; }
     put(obj);
     toast(ti.name + " bewaard");
     openDay(d);
+  }
+
+  /* ---------- Google Agenda: afspraken maken, aanpassen, verwijderen ---------- */
+  const writableCals = () => (gcal.calendars || []).filter(c => c.role === "owner" || c.role === "writer");
+  const findEvent = id => (gcal.events || []).find(e => e.id === id);
+  function eventForm(id, d) {
+    const ev = id ? findEvent(id) : null;
+    if (id && !ev) { toast("Deze afspraak is niet meer gevonden."); return; }
+    const cals = writableCals(), off = new Set(cloud.st.calOff || []);
+    if (!ev && !gcal.fetched) { toast("Synchroniseer eerst met Google."); return; }
+    if (!ev && !cals.length) { toast("Je hebt geen agenda waarin je afspraken mag maken."); return; }
+    const canEdit = !ev || cals.some(c => c.id === ev.cal);
+    const calName = ev ? ((gcal.calendars || []).find(c => c.id === ev.cal) || {}).name || "" : "";
+    let start = "09:00";
+    if (!ev && d === todayStr()) { const h = new Date().getHours() + 1; start = pad(Math.min(h, 23)) + ":00"; }
+    const st = ev ? ev.time || start : start;
+    const en = ev ? ev.endTime || "" : pad(Math.min(+st.slice(0, 2) + 1, 23)) + ":" + st.slice(3);
+    const allDay = ev ? ev.allDay : false;
+    const date = ev ? ev.start : d, endDate = ev ? ev.last : d;
+    const defCal = cals.find(c => c.id === cloud.st.lastCal && !off.has(c.id)) || cals.find(c => c.primary) || cals[0];
+    const dis = canEdit ? "" : " disabled";
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${ev ? "Afspraak" : "Nieuwe afspraak"}</h2><div class="nav"><button class="icon-btn" data-day="${date}" aria-label="Terug naar de dag">‹</button><button class="icon-btn" data-close aria-label="Sluiten">×</button></div></div>
+      <form id="eventForm" class="stack" data-id="${ev ? esc(ev.id) : ""}">
+        <label class="field"><span>Titel</span><input class="input" name="title" required value="${esc(ev ? ev.title : "")}" ${ev ? "" : "autofocus"}${dis}></label>
+        ${ev ? `<p class="explain" style="margin:0">In agenda <b>${esc(calName)}</b>${ev.recurring ? " · herhalende afspraak: wijzigingen gelden alleen voor deze keer" : ""}${canEdit ? "" : " · deze agenda kun je alleen bekijken"}</p>`
+          : `<label class="field"><span>Agenda</span><select class="input" name="cal">${cals.map(c => `<option value="${esc(c.id)}"${c === defCal ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>`}
+        <label class="check-row"><input type="checkbox" name="allDay" id="evAllDay"${allDay ? " checked" : ""}${dis}> Hele dag</label>
+        <div class="form-grid"><label class="field"><span>Van</span><input class="input" type="date" name="date" required value="${date}"${dis}></label>
+          <label class="field ev-time"${allDay ? " hidden" : ""}><span>Om</span><input class="input" type="time" name="start" value="${esc(st)}"${dis}></label></div>
+        <div class="form-grid"><label class="field"><span>Tot en met</span><input class="input" type="date" name="endDate" value="${endDate}"${dis}></label>
+          <label class="field ev-time"${allDay ? " hidden" : ""}><span>Tot</span><input class="input" type="time" name="end" value="${esc(en)}"${dis}></label></div>
+        <label class="field"><span>Locatie</span><input class="input" name="loc" value="${esc(ev ? ev.loc : "")}"${dis}></label>
+        <label class="field"><span>Beschrijving</span><textarea class="input" name="desc"${dis}>${esc(ev ? ev.desc : "")}</textarea></label>
+        ${ev && ev.link ? `<a class="link" href="${esc(ev.link)}" target="_blank" rel="noopener">Openen in Google Agenda ↗</a>` : ""}
+        <p class="form-error" id="evErr" hidden></p>
+        <div class="form-actions">${ev && canEdit ? `<button type="button" class="btn danger small" data-ev-del="${esc(ev.id)}">Verwijderen</button>` : ""}<div class="right"><button type="button" class="btn ghost" data-day="${date}">${canEdit ? "Annuleren" : "Terug"}</button>${canEdit ? `<button class="btn primary">Bewaren</button>` : ""}</div></div>
+      </form>`, { kind: "event", date });
+    const ad = $("#evAllDay"); if (ad) ad.onchange = () => sheetBody.querySelectorAll(".ev-time").forEach(x => { x.hidden = ad.checked; });
+  }
+  function evError(e) {
+    const m = String((e && e.message) || e).replace(/^Error:\s*/, "");
+    if (e && e.status === 403 && /scope|insufficient/i.test(m)) { cloud.st.scopeV = 0; cloud.token = ""; cloud.exp = 0; cloudSave(); renderCloud(); return "DayAura heeft nog geen toestemming om je agenda aan te passen. Tik nogmaals op Bewaren en vink in het Google-venster alles aan."; }
+    if (e && e.status === 403) return "Google weigert dit. Mag je in deze agenda afspraken aanpassen?";
+    return m;
+  }
+  async function saveEvent(form) {
+    const fd = new FormData(form), id = form.dataset.id, old = id ? findEvent(id) : null;
+    const err = msg => { const el = $("#evErr"); el.textContent = msg; el.hidden = false; };
+    const title = String(fd.get("title") || "").trim(), allDay = !!fd.get("allDay");
+    const date = fd.get("date"), endDate = fd.get("endDate") || date;
+    if (!title) return err("Geef een titel.");
+    if (!isDate(date) || !isDate(endDate)) return err("Kies een geldige datum.");
+    if (endDate < date) return err("De einddatum ligt voor de begindatum.");
+    const calId = old ? old.cal : fd.get("cal");
+    const cal = (gcal.calendars || []).find(c => c.id === calId);
+    if (!cal) return err("Kies een agenda.");
+    const body = { summary: title, location: String(fd.get("loc") || "").trim(), description: String(fd.get("desc") || "").trim() };
+    if (allDay) { body.start = { date, dateTime: null, timeZone: null }; body.end = { date: addDays(endDate, 1), dateTime: null, timeZone: null }; }
+    else {
+      const s = fd.get("start"), e = fd.get("end");
+      if (!s || !e) return err("Geef een begin- en eindtijd.");
+      if (endDate + e <= date + s) return err("Het einde ligt voor het begin.");
+      const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "Europe/Brussels";
+      body.start = { dateTime: date + "T" + s + ":00", timeZone: tz, date: null }; body.end = { dateTime: endDate + "T" + e + ":00", timeZone: tz, date: null };
+    }
+    // Empty (null) fields clear a value when changing an event; a new event simply leaves them out.
+    if (!old) ["start", "end"].forEach(k => Object.keys(body[k]).forEach(x => { if (body[k][x] === null) delete body[k][x]; }));
+    const btn = form.querySelector("button.primary"); btn.disabled = true; btn.textContent = "Bewaren…";
+    try {
+      await getToken(true);
+      const base = `${GAPI}/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events`;
+      const res = await api(old ? `${base}/${encodeURIComponent(old.eid)}` : base, { method: old ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const n = normEvent(res, cal);
+      gcal.events = (gcal.events || []).filter(x => !old || x.id !== old.id);
+      if (n) gcal.events.push(n);
+      if (!old) { cloud.st.lastCal = cal.id; cloudSave(); }
+      lsSet(GCAL_KEY, gcal); indexEvents();
+      toast(old ? "Afspraak aangepast" : "Afspraak toegevoegd aan je Google Agenda");
+      openDay(date);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Bewaren";
+      if (!e.needsTap) err(evError(e));
+    }
+  }
+  async function deleteEvent(id) {
+    const ev = findEvent(id); if (!ev) return;
+    try {
+      await getToken(true);
+      await api(`${GAPI}/calendar/v3/calendars/${encodeURIComponent(ev.cal)}/events/${encodeURIComponent(ev.eid)}`, { method: "DELETE" });
+    } catch (e) { if (e.status !== 404 && e.status !== 410) { const el = $("#evErr"); if (el) { el.textContent = evError(e); el.hidden = false; } return; } }
+    gcal.events = gcal.events.filter(x => x.id !== id); lsSet(GCAL_KEY, gcal); indexEvents();
+    toast("Afspraak verwijderd"); openDay(ev.start);
   }
 
   /* ---------- Cyclus ---------- */
@@ -1139,12 +1240,12 @@ a.link { color: var(--rose); font-weight: 500; }
         <div class="settings-section"><h3>Google Agenda</h3>
           <label class="check-row"><input type="checkbox" id="calToggle"${calOn() ? " checked" : ""}> Toon mijn afspraken in DayAura</label>
           ${calOn() && cals.length ? `<p class="explain" style="margin-top:10px">Welke agenda's?</p><div class="cal-pick">${cals.map(c => `<label><input type="checkbox" data-cal="${esc(c.id)}"${off.has(c.id) ? "" : " checked"}><i style="background:${esc(c.color)}"></i>${esc(c.name)}</label>`).join("")}</div>` : ""}
-          <p class="explain" style="margin-top:10px">DayAura leest je agenda alleen; het schrijft er nooit iets in. Laatst opgehaald: <b>${agoText(gcal.fetched)}</b>.</p></div>
+          <p class="explain" style="margin-top:10px">Je kunt afspraken bekijken, toevoegen, aanpassen en verwijderen. Je registraties (cyclus, seks, medicatie…) komen nooit in je agenda. Laatst opgehaald: <b>${agoText(gcal.fetched)}</b>.</p></div>
         <div class="settings-section"><h3>Op al je toestellen</h3>
           <label class="check-row"><input type="checkbox" id="driveToggle"${driveOn() ? " checked" : ""}> Bewaar mijn registraties in mijn Google Drive</label>
           <p class="explain" style="margin-top:10px">In een verborgen app-map waar alleen DayAura bij kan. Open DayAura op je gsm en je computer met hetzelfde account, dan zie je overal hetzelfde.${driveOn() ? ` Laatst gesynchroniseerd: <b>${agoText(cloud.st.lastSync)}</b>${cloud.st.dirty ? " · er zijn nog wijzigingen" : ""}.` : ""}</p></div>
         <div class="actions"><button type="button" class="btn small primary" data-cloud-sync>↻ Nu synchroniseren</button><button type="button" class="btn small ghost" id="cloudOff">Loskoppelen</button></div>`
-      : `<p class="explain">Meld je aan met Google om je <b>Google Agenda</b> naast je registraties te zien, en om je registraties te bewaren in je eigen <b>Google Drive</b> (verborgen app-map), zodat je gsm en computer hetzelfde tonen. DayAura leest je agenda alleen en ziet je andere Drive-bestanden niet.</p>
+      : `<p class="explain">Meld je aan met Google om je <b>Google Agenda</b> naast je registraties te zien, en om je registraties te bewaren in je eigen <b>Google Drive</b> (verborgen app-map), zodat je gsm en computer hetzelfde tonen. Je kunt vanuit DayAura afspraken maken en aanpassen; je registraties komen nooit in je agenda, en DayAura ziet je andere Drive-bestanden niet.</p>
         <div class="actions"><button type="button" class="btn small primary" data-cloud-sync>Aanmelden met Google</button></div>`}
       ${cloud.err ? `<p class="form-error" style="margin-top:12px">${esc(cloud.err)}</p>` : ""}`;
     const tg = (sel, key) => { const x = el.querySelector(sel); if (x) x.onchange = () => { cloud.st[key] = x.checked; cloudSave(); if (x.checked) cloudSync(true); else { renderCloudCard(); renderCloud(); } }; };
@@ -1276,6 +1377,12 @@ a.link { color: var(--rose); font-weight: 500; }
     if ("close" in ds && el.closest("#sheet")) { closeSheet(); return; }
     if ("cloudSync" in ds) { cloudSync(true); return; }
     if (ds.day) { openDay(ds.day); return; }
+    if (ds.ev) { eventForm(ds.ev); return; }
+    if (ds.newEv) { eventForm(null, ds.newEv); return; }
+    if (ds.evDel) {
+      if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
+      deleteEvent(ds.evDel); return;
+    }
     if (ds.openEntry) { openEntry(ds.openEntry, ds.date || todayStr()); return; }
     if (ds.editEntry) { openEntry(null, null, ds.editEntry); return; }
     if (ds.delEntry) {
@@ -1305,7 +1412,8 @@ a.link { color: var(--rose); font-weight: 500; }
   });
   document.addEventListener("submit", async ev => {
     const f = ev.target; ev.preventDefault();
-    if (f.id === "entryForm") saveEntry(f);
+    if (f.id === "eventForm") saveEvent(f);
+    else if (f.id === "entryForm") saveEntry(f);
     else if (f.id === "medForm") saveMed(f);
     else if (f.id === "typeForm") {
       const fd = new FormData(f), name = String(fd.get("name") || "").trim();

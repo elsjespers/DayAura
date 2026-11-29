@@ -5,6 +5,7 @@ Je eigen kalender, in de stijl van TimeAura en FinAura: één bestand (`index.ht
 ## Wat zit erin
 
 - **Vandaag**: cyclusring (cyclusdag, fase, volgende menstruatie, vruchtbare dagen), snelknoppen om te registreren, medicatie om af te vinken, je afspraken van vandaag en morgen uit Google Agenda.
+- **Google Agenda**: afspraken bekijken, toevoegen, aanpassen en verwijderen vanuit DayAura (tik op een afspraak of op **+ Afspraak**). Je registraties komen nooit in je agenda.
 - **Kalender**: maandoverzicht met menstruatie, verwachte menstruatie, vruchtbare dagen, eisprong, je registraties en Google-afspraken. Tik op een dag voor alle details en om iets toe te voegen.
 - **Cyclus**: voorspellingen voor de volgende maanden, gemiddelde/kortste/langste cyclus, vorige cycli, temperatuurgrafiek, meest voorkomende symptomen.
 - **Medicatie**: medicijnen met tijdstippen (dagelijks of om de x dagen), "als nodig"-medicatie, therapietrouw over 30 dagen, geschiedenis.
@@ -21,7 +22,7 @@ DayAura heeft een eigen Google Cloud-project ("DayAura") met een eigen OAuth-cli
 
 In dat project:
 - staan de **Google Drive API** en de **Google Calendar API** aan;
-- vraagt het toestemmingsscherm `drive.appdata`, `calendar.readonly` en `userinfo.email`;
+- vraagt het toestemmingsscherm `drive.appdata`, `calendar.readonly`, `calendar.events` en `userinfo.email`;
 - staat de app in *Testing* met je eigen account als testgebruiker;
 - is `https://elsjespers.github.io` toegevoegd als **Authorized JavaScript origin**.
 
