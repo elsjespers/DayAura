@@ -433,7 +433,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.4.1";
+  const APP_VERSION = "1.4.2";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -477,7 +477,8 @@ a.link { color: var(--rose); font-weight: 500; }
     med:     { name: "Medicatie", emoji: "💊", color: "#4F8A6B", one: false },
     temp:    { name: "Temperatuur", emoji: "🌡️", color: "#A16C1B", one: true },
     journal: { name: "Dagboek", emoji: "📝", color: "#806B74", one: true },
-    weight:  { name: "Gewicht", emoji: "⚖️", color: "#2F6FB8", one: true }
+    weight:  { name: "Gewicht", emoji: "⚖️", color: "#2F6FB8", one: true },
+    partnerSolo: { name: "Partner masturbatie", emoji: "💦", color: "#8C6FA6", one: false }
   };
   const PALETTE = ["#B95F7E", "#E39C86", "#8C6FA6", "#4F8A6B", "#A16C1B", "#4A7FB0", "#806B74"];
   const EMOJIS = ["💧", "🏃‍♀️", "🧘‍♀️", "🚶‍♀️", "🚴‍♀️", "🏊‍♀️", "💪", "⚖️", "😴", "🛌", "☕", "🍷", "🍫", "🥗", "🍎", "🚭", "🤕", "🤧", "🤒", "🧠", "😊", "😢", "😡", "😰", "🥰", "💋", "🍆", "🧴", "🌸", "🌙", "☀️", "⭐", "💉", "🩺", "🦷", "💅", "💇‍♀️", "📚", "💼", "🏠", "👶", "🐶", "🎉", "✈️", "💰", "📝", "✅", "❗"];
@@ -490,7 +491,7 @@ a.link { color: var(--rose); font-weight: 500; }
   if (!data.tomb) data.tomb = {};
   const persist = () => lsSet(DATA_KEY, data);
   const all = kind => Object.values(data.items).filter(x => x.kind === kind);
-  const DEFAULT_CFG = () => ({ cycleLen: 28, periodLen: 5, luteal: 14, showFertile: true, showPred: true, quick: ["period", "symptom", "mood", "sex", "med", "temp", "weight", "journal"] });
+  const DEFAULT_CFG = () => ({ cycleLen: 28, periodLen: 5, luteal: 14, showFertile: true, showPred: true, quick: ["period", "symptom", "mood", "sex", "med", "temp", "weight", "partnerSolo", "journal"] });
   const cfg = () => ({ ...DEFAULT_CFG(), ...(data.items.cfg || {}) });
   function put(obj) {
     obj.updated = new Date().toISOString();
@@ -561,7 +562,7 @@ a.link { color: var(--rose); font-weight: 500; }
       case "med": return [v.name, v.dose].filter(Boolean).join(" · ");
       case "temp": return v.value ? String(v.value).replace(".", ",") + " °C" : "";
       case "weight": return v.value ? kg(v.value) : "";
-      case "journal": return "";
+      case "journal": case "partnerSolo": return "";
       default: {
         const c = t.custom; if (!c) return "";
         if (c.input === "check") return "Ja";
@@ -1027,6 +1028,7 @@ a.link { color: var(--rose); font-weight: 500; }
       case "weight": body = `<label class="field"><span>Gewicht (kg)</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value ? String(v.value).replace(".", ",") : "")}" placeholder="bv. 64,5" autofocus></label>`; break;
       case "temp": body = `<div class="form-grid">${time}<label class="field"><span>Temperatuur (°C)</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value ? String(v.value).replace(".", ",") : "")}" placeholder="36,5" autofocus></label></div>`; break;
       case "journal": break;
+      case "partnerSolo": body = `<div class="form-grid">${date}${time}</div>`; break;
       default: {
         const c = ti.custom || {};
         const tm = c.many ? `<div class="form-grid">${date}${time}</div>` : "";
@@ -1067,6 +1069,7 @@ a.link { color: var(--rose); font-weight: 500; }
       case "weight": { const n = num(fd.get("value")); if (n == null || !(n >= 20 && n <= 400)) return err("Geef je gewicht in kg, bv. 64,5."); val = { value: Math.round(n * 10) / 10 }; break; }
       case "temp": { const n = num(fd.get("value")); if (n == null || !(n > 30 && n < 45)) return err("Geef een temperatuur zoals 36,5."); val = { value: n }; break; }
       case "journal": if (!String(fd.get("note") || "").trim()) return err("Schrijf iets."); break;
+      case "partnerSolo": val = {}; break;
       default: {
         const c = ti.custom || {};
         if (c.input === "number") { const n = num(fd.get("value")); if (n == null || isNaN(n)) return err("Geef een getal."); val = { value: n }; }
@@ -1083,7 +1086,7 @@ a.link { color: var(--rose); font-weight: 500; }
     obj.time = fd.get("time") != null ? String(fd.get("time") || "") : (obj.time || (d === todayStr() ? nowHM() : ""));
     put(obj);
     toast(ti.name + " bewaard");
-    if ((state.view === "medicatie" && type === "med") || (state.view === "gewicht" && type === "weight") || (state.view === "seks" && type === "sex")) { if (type === "med") state.medDate = d; closeSheet(); } else openDay(d);
+    if ((state.view === "medicatie" && type === "med") || (state.view === "gewicht" && type === "weight") || (state.view === "seks" && (type === "sex" || type === "partnerSolo"))) { if (type === "med") state.medDate = d; closeSheet(); } else openDay(d);
   }
 
   /* ---------- Google Agenda: afspraken maken, aanpassen, verwijderen ---------- */
@@ -1359,7 +1362,7 @@ a.link { color: var(--rose); font-weight: 500; }
     // Per month (or per week for short periods) over the chosen period.
     let items = [];
     if (rng[0] === "3m") {
-      for (let w = 12; w >= 0; w--) { const a = addDays(mon, -7 * w), b = addDays(a, 6); items.push({ n: count(a, b), lbl: w % 2 ? "" : fmtShort(a).replace(/ (\w{3}).*/, " $1"), tip: "week van " + fmtShort(a), cur: w === 0 }); }
+      for (let w = 12; w >= 0; w--) { const a = addDays(mon, -7 * w), b = addDays(a, 6); items.push({ a, b, n: count(a, b), lbl: w % 2 ? "" : fmtShort(a).replace(/ (\w{3}).*/, " $1"), tip: "week van " + fmtShort(a), cur: w === 0 }); }
     } else {
       const m0 = parseD(from.slice(0, 7) + "-01"), mt = parseD(t.slice(0, 7) + "-01");
       const nm = (mt.getFullYear() - m0.getFullYear()) * 12 + mt.getMonth() - m0.getMonth() + 1;
@@ -1367,7 +1370,7 @@ a.link { color: var(--rose); font-weight: 500; }
       for (let k = 0; k < nm; k += step) {
         const a = ymd(new Date(m0.getFullYear(), m0.getMonth() + k, 1)), b = ymd(new Date(m0.getFullYear(), m0.getMonth() + k + step, 0));
         const md = parseD(a);
-        items.push({ n: count(a, b), lbl: MONTHS[md.getMonth()].slice(0, 3) + (md.getMonth() === 0 || k === 0 ? " '" + String(md.getFullYear()).slice(2) : ""), tip: step > 1 ? "kwartaal vanaf " + MONTHS[md.getMonth()] + " " + md.getFullYear() : MONTHS[md.getMonth()] + " " + md.getFullYear(), cur: b >= t });
+        items.push({ a, b, n: count(a, b), lbl: MONTHS[md.getMonth()].slice(0, 3) + (md.getMonth() === 0 || k === 0 ? " '" + String(md.getFullYear()).slice(2) : ""), tip: step > 1 ? "kwartaal vanaf " + MONTHS[md.getMonth()] + " " + md.getFullYear() : MONTHS[md.getMonth()] + " " + md.getFullYear(), cur: b >= t });
       }
     }
     const byDow = [1, 2, 3, 4, 5, 6, 0].map((dw, i) => ({ n: list.filter(e => parseD(e.date).getDay() === dw).length, lbl: DSHORT[i], tip: DAYS[dw] + "en" }));
@@ -1383,8 +1386,13 @@ a.link { color: var(--rose); font-weight: 500; }
     let gap = 0; const ds = [...new Set(list.map(e => e.date))];
     for (let i = 1; i < ds.length; i++) gap = Math.max(gap, diffDays(ds[i - 1], ds[i]));
     const since = last ? diffDays(last.date, t) : null;
+    const psAll = all("entry").filter(e => e.type === "partnerSolo" && e.date <= t).sort((a, b) => a.date.localeCompare(b.date));
+    const psCount = (a, b) => psAll.filter(e => e.date >= a && e.date <= b).length;
+    const psList = psAll.filter(e => e.date >= from);
+    const psSince = psAll.length ? diffDays(psAll[psAll.length - 1].date, t) : null;
+    const psItems = items.map(x => ({ ...x, n: psCount(x.a, x.b) }));
     const card = (title, sub, body) => `<div class="card"><div class="card-head"><h2>${title}</h2>${sub ? `<span class="sub">${sub}</span>` : ""}</div>${body}</div>`;
-    viewEl.innerHTML = `<div class="page-head"><h1>Seks</h1><div class="actions" style="margin:0"><div class="range" role="group" aria-label="Periode">${SX_RANGES.map(r => `<button type="button" data-sxrange="${r[0]}" aria-pressed="${r === rng}">${r[1]}</button>`).join("")}</div><button class="btn primary small" data-open-entry="sex" data-date="${t}">+ Registreren</button></div></div>
+    viewEl.innerHTML = `<div class="page-head"><h1>Seks</h1><div class="actions" style="margin:0"><div class="range" role="group" aria-label="Periode">${SX_RANGES.map(r => `<button type="button" data-sxrange="${r[0]}" aria-pressed="${r === rng}">${r[1]}</button>`).join("")}</div><button class="btn primary small" data-open-entry="sex" data-date="${t}">+ Registreren</button><button class="btn soft small" data-open-entry="partnerSolo" data-date="${t}">💦 Partner masturbatie</button></div></div>
       <div class="grid"><div class="col span-12">
         <div class="card"><div class="stats stats6">
           <div><small>Laatste keer</small><b>${since == null ? "—" : since === 0 ? "vandaag" : since === 1 ? "gisteren" : since + " dagen"}</b><small>${since > 1 ? "geleden" : last ? esc(fmtShort(last.date)) : ""}</small></div>
@@ -1397,7 +1405,8 @@ a.link { color: var(--rose); font-weight: 500; }
         <div class="col span-8">
           ${card("Hoe vaak", rng[0] === "3m" ? "per week" : items.length && items[0].tip.startsWith("kwartaal") ? "per kwartaal" : "per maand", allSex.length ? colChart("sxFreq", items) + `<p class="note-small">De lichtere staaf is de ${rng[0] === "3m" ? "week" : "periode"} die nog loopt. Beweeg over een staaf (of tik erop) voor het aantal.</p>` : `<p class="empty">Nog niets geregistreerd. Tik op <b>+ Registreren</b>.</p>`)}
           ${n ? card("Per weekdag", "", colChart("sxDow", byDow)) : ""}
-          ${n ? card("Laatste keren", "", `<div class="items">${list.slice().reverse().slice(0, 8).map(e => entryItem(e, true)).join("")}</div>`) : ""}
+          ${psAll.length ? card("💦 Partner masturbatie", rng[0] === "3m" ? "per week" : items.length && items[0].tip.startsWith("kwartaal") ? "per kwartaal" : "per maand", `<div class="stats" style="margin-bottom:16px"><div><small>Laatste keer</small><b>${psSince === 0 ? "vandaag" : psSince === 1 ? "gisteren" : psSince + " dagen"}</b><small>${psSince > 1 ? "geleden" : ""}</small></div><div><small>Deze maand</small><b>${psCount(t.slice(0, 7) + "-01", t)}</b><small>keer</small></div><div><small>In deze periode</small><b>${psList.length}</b><small>keer</small></div><div><small>Gemiddeld</small><b>${(psList.length / weeks).toFixed(1).replace(".", ",")}</b><small>keer per week</small></div></div>${colChart("psFreq", psItems)}`) : ""}
+          ${n ? card("Laatste keren", "", `<div class="items">${[...list, ...psList].sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || ""))).slice(0, 8).map(e => entryItem(e, true)).join("")}</div>`) : ""}
         </div>
         <div class="col span-4">
           ${places.length ? card("Waar", "", hbars(places, n)) : ""}
@@ -1406,7 +1415,7 @@ a.link { color: var(--rose); font-weight: 500; }
           ${n ? card("Moment van de dag", "", hbars(tod, n)) : ""}
           ${extras.length ? card("Extra", "", hbars(extras, n)) : ""}
         </div></div>`;
-    bindCols("sxFreq", items); bindCols("sxDow", byDow);
+    bindCols("sxFreq", items); bindCols("sxDow", byDow); bindCols("psFreq", psItems);
   }
 
   /* ---------- Gewicht ---------- */
@@ -1662,7 +1671,7 @@ a.link { color: var(--rose); font-weight: 500; }
     if (ds.delEntry) {
       if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
       const x = data.items[ds.delEntry], d = x && x.date; remove(ds.delEntry); toast("Verwijderd");
-      if (x && ((state.view === "medicatie" && x.type === "med") || (state.view === "gewicht" && x.type === "weight") || (state.view === "seks" && x.type === "sex"))) closeSheet(); else openDay(d || todayStr()); return;
+      if (x && ((state.view === "medicatie" && x.type === "med") || (state.view === "gewicht" && x.type === "weight") || (state.view === "seks" && (x.type === "sex" || x.type === "partnerSolo")))) closeSheet(); else openDay(d || todayStr()); return;
     }
     if ("predAll" in ds) { state.predAll = !state.predAll; render(); return; }
     if ("wall" in ds) { state.wAll = !state.wAll; render(); return; }
