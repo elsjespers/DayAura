@@ -410,7 +410,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.3.4";
+  const APP_VERSION = "1.3.5";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -441,7 +441,10 @@ a.link { color: var(--rose); font-weight: 500; }
   const FLOW = [["spot", "Spotting"], ["licht", "Licht"], ["normaal", "Normaal"], ["hevig", "Hevig"]];
   const SYMPTOMS = ["Krampen", "Hoofdpijn", "Migraine", "Gevoelige borsten", "Opgeblazen", "Rugpijn", "Acne", "Vermoeid", "Misselijk", "Slecht geslapen", "Trek", "Afscheiding"];
   const MOODS = ["Blij", "Kalm", "Energiek", "Verliefd", "Prikkelbaar", "Somber", "Angstig", "Emotioneel", "Gestresseerd", "Moe"];
-  const SEX_PROT = [["beschermd", "Beschermd"], ["onbeschermd", "Onbeschermd"], ["nvt", "Niet van toepassing"]];
+  // "nvt" was the old third option; it now reads as "Eigen partner".
+  const SEX_PROT = [["beschermd", "Beschermd"], ["onbeschermd", "Onbeschermd"], ["partner", "Eigen partner"]];
+  const protOf = v => v === "nvt" ? "partner" : v;
+  const SEX_PLACES = ["Thuis", "Hotel", "Bed", "Zetel", "Auto", "Parenclub"];
   const SEX_EXTRA = ["Orgasme", "Alleen", "Pijn", "Veel zin"];
   const BUILTIN = {
     period:  { name: "Menstruatie", emoji: "🩸", color: "#B95F7E", one: true },
@@ -531,7 +534,7 @@ a.link { color: var(--rose); font-weight: 500; }
     switch (e.type) {
       case "period": return (FLOW.find(f => f[0] === v.flow) || [0, ""])[1];
       case "symptom": case "mood": return (v.tags || []).join(", ");
-      case "sex": return [(SEX_PROT.find(p => p[0] === v.prot) || [0, ""])[1], ...(v.tags || [])].filter(Boolean).join(" · ");
+      case "sex": return [(SEX_PROT.find(p => p[0] === protOf(v.prot)) || [0, ""])[1], (v.places || []).join(", "), ...(v.tags || [])].filter(Boolean).join(" · ");
       case "med": return [v.name, v.dose].filter(Boolean).join(" · ");
       case "temp": return v.value ? String(v.value).replace(".", ",") + " °C" : "";
       case "weight": return v.value ? kg(v.value) : "";
@@ -988,7 +991,10 @@ a.link { color: var(--rose); font-weight: 500; }
       case "period": body = `<div class="field"><span>Hoeveelheid</span>${chipsHtml("flow", FLOW, v.flow || "", "radio")}</div><p class="explain" style="margin:0">Spotting telt niet als start van een menstruatie.</p>`; break;
       case "symptom": body = `<div class="field"><span>Wat voel je?</span>${chipsHtml("tags", SYMPTOMS, v.tags || [], "checkbox")}</div><label class="field"><span>Ander symptoom</span><input class="input" name="extra" placeholder="bv. duizelig"></label>`; break;
       case "mood": body = `<div class="field"><span>Hoe voel je je?</span>${chipsHtml("tags", MOODS, v.tags || [], "checkbox")}</div>`; break;
-      case "sex": body = `<div class="form-grid">${date}${time}</div><div class="field"><span>Bescherming</span>${chipsHtml("prot", SEX_PROT, v.prot || "", "radio")}</div><div class="field"><span>Extra</span>${chipsHtml("tags", SEX_EXTRA, v.tags || [], "checkbox")}</div>`; break;
+      case "sex": body = `<div class="form-grid">${date}${time}</div><div class="field"><span>Bescherming</span>${chipsHtml("prot", SEX_PROT, e ? protOf(v.prot || "") : "partner", "radio")}</div>
+        <div class="field"><span>Waar</span>${chipsHtml("places", [...SEX_PLACES, ...(v.places || []).filter(x => !SEX_PLACES.includes(x))], v.places || [], "checkbox")}</div>
+        <label class="field"><span>Andere plek</span><input class="input" name="placeOther" placeholder="bv. vakantiehuis"></label>
+        <div class="field"><span>Extra</span>${chipsHtml("tags", SEX_EXTRA, v.tags || [], "checkbox")}</div>`; break;
       case "med": {
         const meds = all("med").sort((a, b) => (a.name || "").localeCompare(b.name || ""));
         body = `<div class="form-grid">${date}${time}</div><label class="field"><span>Medicijn</span><select class="input" name="medId"><option value="">Ander medicijn…</option>${meds.map(m => `<option value="${m.id}"${v.medId === m.id ? " selected" : ""}>${esc(m.name)}${m.dose ? " · " + esc(m.dose) : ""}</option>`).join("")}</select></label>
@@ -1027,7 +1033,7 @@ a.link { color: var(--rose); font-weight: 500; }
     switch (type) {
       case "period": if (!fd.get("flow")) return err("Kies hoeveel."); val = { flow: fd.get("flow") }; break;
       case "symptom": case "mood": val = { tags: fd.getAll("tags") }; { const x = String(fd.get("extra") || "").trim(); if (x) val.tags.push(x); } if (!val.tags.length && !String(fd.get("note") || "").trim()) return err("Kies minstens één."); break;
-      case "sex": val = { prot: fd.get("prot") || "", tags: fd.getAll("tags") }; break;
+      case "sex": { const places = fd.getAll("places"); const o = String(fd.get("placeOther") || "").trim(); if (o && !places.includes(o)) places.push(o); val = { prot: fd.get("prot") || "", places, tags: fd.getAll("tags") }; break; }
       case "med": {
         const m = data.items[fd.get("medId")];
         val = m ? { medId: m.id, name: m.name, dose: String(fd.get("dose") || "").trim() || m.dose || "" } : { name: String(fd.get("name") || "").trim(), dose: String(fd.get("dose") || "").trim() };
