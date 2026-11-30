@@ -462,7 +462,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.7.1";
+  const APP_VERSION = "1.7.2";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -974,15 +974,14 @@ a.link { color: var(--rose); font-weight: 500; }
     const quickKeys = (c.quick || []).filter(k => BUILTIN[k] || (data.items[k] && data.items[k].kind === "type"));
     customTypes().forEach(ct => { if (!quickKeys.includes(ct.id) && ct.quick !== false) quickKeys.push(ct.id); });
     const evToday = eventsOn(t), evTomorrow = eventsOn(addDays(t, 1));
-    // The coming days (after tomorrow) for the larger agenda in the middle.
-    const later = [];
-    for (let i = 2; i <= 7; i++) { const d = addDays(t, i), ev = eventsOn(d); if (ev.length) later.push([d, ev]); }
+    // Three calendar days: today, tomorrow and the day after.
+    const d3 = addDays(t, 2), ev3 = eventsOn(d3);
     viewEl.innerHTML = `<div class="page-head"><h1>${esc(fmtDate(t))}</h1></div><div class="grid">
       <div class="col span-8">
         <div class="card"><div class="card-head"><h2>Agenda</h2><span class="sub">${calOn() && gcal.fetched ? "bijgewerkt " + agoText(gcal.fetched) : ""}</span></div>
           ${calHint() || `<h3 class="eyebrow" style="margin:0 0 4px">Vandaag</h3>${evToday.length ? `<div>${eventItems(evToday)}</div>` : `<p class="empty">Geen afspraken.</p>`}
           <h3 class="eyebrow" style="margin:18px 0 4px">Morgen</h3>${evTomorrow.length ? `<div>${eventItems(evTomorrow)}</div>` : `<p class="empty">Geen afspraken.</p>`}
-          ${later.map(([d, ev]) => `<h3 class="eyebrow" style="margin:18px 0 4px">${esc(fmtDate(d))}</h3><div>${eventItems(ev)}</div>`).join("")}
+          <h3 class="eyebrow" style="margin:18px 0 4px">${esc(fmtDate(d3))}</h3>${ev3.length ? `<div>${eventItems(ev3)}</div>` : `<p class="empty">Geen afspraken.</p>`}
           <div class="actions"><button class="btn small soft" data-new-ev="${t}">+ Afspraak</button><a class="btn small ghost" href="#kalender">Naar de kalender</a></div>`}
         </div>
       </div>
