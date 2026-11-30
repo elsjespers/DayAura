@@ -462,7 +462,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.6";
+  const APP_VERSION = "1.7";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -974,14 +974,16 @@ a.link { color: var(--rose); font-weight: 500; }
     const quickKeys = (c.quick || []).filter(k => BUILTIN[k] || (data.items[k] && data.items[k].kind === "type"));
     customTypes().forEach(ct => { if (!quickKeys.includes(ct.id) && ct.quick !== false) quickKeys.push(ct.id); });
     const evToday = eventsOn(t), evTomorrow = eventsOn(addDays(t, 1));
+    const cal = renderCalendar(true);
     viewEl.innerHTML = `<div class="page-head"><h1>${esc(fmtDate(t))}</h1></div><div class="grid">
-      <div class="col span-7">
+      <div class="col span-8">
+        <div class="card"><div class="card-head" style="align-items:center"><h2 style="text-transform:capitalize">${cal.title}</h2>${cal.stepper}</div>${cal.body}</div>
+      </div>
+      <div class="col span-4">
         <div class="card"><div class="card-head"><h2>Registreer vandaag</h2><span class="sub">tik om toe te voegen</span></div>
           <div class="quick">${quickKeys.map(k => { const ti = typeInfo(k); const done = todays.some(e => e.type === k); return `<button class="qbtn${done ? " done" : ""}" data-open-entry="${k}" data-date="${t}"><span class="em">${ti.emoji}</span>${esc(ti.name)}</button>`; }).join("")}</div>
           ${todays.length ? `<div class="items" style="margin-top:14px">${todays.map(e => entryItem(e)).join("")}</div>` : ""}
         </div>
-      </div>
-      <div class="col span-5">
         <div class="card"><div class="card-head"><h2>Medicatie vandaag</h2><a class="sub link" href="#medicatie">beheren</a></div>${doseList(t)}</div>
         <div class="card"><div class="card-head"><h2>Agenda</h2><span class="sub">${calOn() && gcal.fetched ? "bijgewerkt " + agoText(gcal.fetched) : ""}</span></div>
           ${calHint() || `<h3 class="eyebrow" style="margin:0 0 4px">Vandaag</h3>${evToday.length ? `<div>${eventItems(evToday)}</div>` : `<p class="empty">Geen afspraken.</p>`}
@@ -992,7 +994,7 @@ a.link { color: var(--rose); font-weight: 500; }
   }
 
   /* ---------- Kalender ---------- */
-  function renderCalendar() {
+  function renderCalendar(embed) {
     const [y, m] = state.month.split("-").map(Number);
     const first = new Date(y, m - 1, 1), t = todayStr();
     const startOff = (first.getDay() + 6) % 7;
@@ -1017,12 +1019,13 @@ a.link { color: var(--rose); font-weight: 500; }
         <span class="dots">${colors.slice(0, 4).map(c => `<i style="background:${esc(c)}"></i>`).join("")}</span></button>`;
     }
     const needFetch = calOn() && tokenOk() && gcal.fetched && (ymd(first) < gcal.from || ymd(new Date(y, m, 1)) > gcal.to);
-    viewEl.innerHTML = `<div class="page-head"><h1>${MONTHS[m - 1]} ${y}</h1>
-        <div class="stepper">${calOn() ? `<button class="btn small soft" data-new-ev="${state.month === todayStr().slice(0, 7) ? todayStr() : state.month + "-01"}">+ Afspraak</button>` : ""}<button class="icon-btn" data-month="-1" aria-label="Vorige maand">‹</button><button class="btn small ghost" data-month="0">Vandaag</button><button class="icon-btn" data-month="1" aria-label="Volgende maand">›</button></div></div>
-      <div class="card"><div class="cal-grid">${cells}</div>
+    const stepper = `<div class="stepper">${calOn() ? `<button class="btn small soft" data-new-ev="${state.month === todayStr().slice(0, 7) ? todayStr() : state.month + "-01"}">+ Afspraak</button>` : ""}<button class="icon-btn" data-month="-1" aria-label="Vorige maand">‹</button><button class="btn small ghost" data-month="0">Vandaag</button><button class="icon-btn" data-month="1" aria-label="Volgende maand">›</button></div>`;
+    const body = `<div class="cal-grid">${cells}</div>
         <div class="legend"><span><i class="per"></i>menstruatie</span>${cfg().showPred ? `<span><i class="pred"></i>verwacht</span>` : ""}${cfg().showFertile ? `<span><i class="fert"></i>vruchtbaar</span><span><i class="ovu"></i>eisprong</span>` : ""}<span><i style="background:var(--peach)"></i>registraties</span>${calOn() ? `<span><i style="background:var(--blue)"></i>Google Agenda</span>` : ""}</div>
         ${calOn() && !tokenOk() && gcal.fetched && (ymd(first) < gcal.from || ymd(new Date(y, m, 1)) > gcal.to) ? `<p class="explain" style="margin-top:12px">Afspraken voor deze maand zijn nog niet opgehaald. <button class="btn small" data-cloud-sync>↻ Ophalen</button></p>` : ""}
-      </div>`;
+      `;
+    if (embed) { if (needFetch) setTimeout(() => cloudSync(false, state.month), 0); return { title: MONTHS[m - 1] + " " + y, stepper, body }; }
+    viewEl.innerHTML = `<div class="page-head"><h1>${MONTHS[m - 1]} ${y}</h1>${stepper}</div><div class="card">${body}</div>`;
     if (needFetch) cloudSync(false, state.month);
   }
 
