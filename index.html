@@ -358,6 +358,15 @@ a.link { color: var(--rose); font-weight: 500; }
 .more-list a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); font-weight: 500; }
 .more-list a[aria-current="page"] { background: var(--rose-soft); border-color: transparent; }
 .more-list .nav-ico { color: var(--rose); }
+.jr-month { font-family: var(--f-display); font-size: 18px; font-weight: 400; margin: 22px 0 10px; text-transform: capitalize; }
+.jr-month:first-child { margin-top: 0; }
+.jr-entry { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; color: var(--ink); }
+.jr-entry:hover { background: var(--surface-2); }
+.jr-entry .hd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.jr-entry .hd b { font-weight: 500; }
+.jr-entry .tx { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.jr-entry mark { background: var(--warn-soft); color: inherit; border-radius: 3px; }
+.jr-entry.clip .tx { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .hbars { display: grid; gap: 10px; }
 .hbar { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 14px; }
 .hbar .tr { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
@@ -396,6 +405,7 @@ a.link { color: var(--rose); font-weight: 500; }
     <symbol id="i-weight" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8.5 9.5a5 5 0 0 1 7 0M12 12.2l1.6-2.6"/></symbol>
     <symbol id="i-sport" viewBox="0 0 24 24"><circle cx="14.5" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v4M6.5 11.5l3-3.5 4 1 2.5 3.5 3 .5M11 15l1.5-6"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h10.5a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h10.5M9 8h6"/></symbol>
     <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   </defs>
 </svg>
@@ -408,10 +418,11 @@ a.link { color: var(--rose); font-weight: 500; }
   <nav class="side-nav" aria-label="Onderdelen">
     <a href="#vandaag" data-view="vandaag"><svg class="nav-ico"><use href="#i-today"/></svg>Vandaag</a>
     <a href="#kalender" data-view="kalender"><svg class="nav-ico"><use href="#i-cal"/></svg>Kalender</a>
-    <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
+    <a href="#gewicht" data-view="gewicht"><svg class="nav-ico"><use href="#i-weight"/></svg>Gewicht</a>
+    <a href="#seks" data-view="seks"><svg class="nav-ico"><use href="#i-heart"/></svg>Seks</a>
     <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
-  <a href="#gewicht" data-view="gewicht"><svg class="nav-ico"><use href="#i-weight"/></svg>Gewicht</a>
-  <a href="#seks" data-view="seks"><svg class="nav-ico"><use href="#i-heart"/></svg>Seks</a>
+    <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
+    <a href="#dagboek" data-view="dagboek"><svg class="nav-ico"><use href="#i-book"/></svg>Dagboek</a>
     <a href="#sport" data-view="sport"><svg class="nav-ico"><use href="#i-sport"/></svg>Sport</a>
     <a href="#instellingen" data-view="instellingen"><svg class="nav-ico"><use href="#i-set"/></svg>Instellingen</a>
   </nav>
@@ -435,9 +446,9 @@ a.link { color: var(--rose); font-weight: 500; }
 <nav class="bottom-nav" aria-label="Onderdelen">
   <a href="#vandaag" data-view="vandaag"><svg class="nav-ico"><use href="#i-today"/></svg>Vandaag</a>
   <a href="#kalender" data-view="kalender"><svg class="nav-ico"><use href="#i-cal"/></svg>Kalender</a>
-  <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
-  <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
-  <a href="#meer" data-more aria-label="Meer: gewicht, seks, sport, instellingen"><svg class="nav-ico"><use href="#i-more"/></svg>Meer</a>
+  <a href="#gewicht" data-view="gewicht"><svg class="nav-ico"><use href="#i-weight"/></svg>Gewicht</a>
+  <a href="#seks" data-view="seks"><svg class="nav-ico"><use href="#i-heart"/></svg>Seks</a>
+  <a href="#meer" data-more aria-label="Meer: medicatie, cyclus, dagboek, sport, instellingen"><svg class="nav-ico"><use href="#i-more"/></svg>Meer</a>
 </nav>
 
 <div id="sheet" class="sheet" hidden>
@@ -451,7 +462,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.5";
+  const APP_VERSION = "1.6";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -850,8 +861,8 @@ a.link { color: var(--rose); font-weight: 500; }
   }
 
   /* ---------- App state & routing ---------- */
-  const MORE_VIEWS = ["gewicht", "seks", "sport", "instellingen"];
-  const VIEWS = ["vandaag", "kalender", "cyclus", "medicatie", "gewicht", "seks", "sport", "instellingen"];
+  const MORE_VIEWS = ["medicatie", "cyclus", "dagboek", "sport", "instellingen"];
+  const VIEWS = ["vandaag", "kalender", "gewicht", "seks", "medicatie", "cyclus", "dagboek", "sport", "instellingen"];
   const state = { view: "vandaag", month: todayStr().slice(0, 7), editing: false, medDate: "" };
   function route() {
     const h = location.hash.replace("#", "");
@@ -863,7 +874,7 @@ a.link { color: var(--rose); font-weight: 500; }
     document.querySelectorAll("[data-view]").forEach(a => a.setAttribute("aria-current", a.dataset.view === state.view ? "page" : "false"));
     document.querySelectorAll("[data-more]").forEach(a => a.setAttribute("aria-current", MORE_VIEWS.includes(state.view) ? "page" : "false"));
     renderBanner();
-    ({ vandaag: renderToday, kalender: renderCalendar, cyclus: renderCycle, medicatie: renderMeds, gewicht: renderWeight, seks: renderSex, sport: renderSport, instellingen: renderSettings })[state.view]();
+    ({ vandaag: renderToday, kalender: renderCalendar, cyclus: renderCycle, medicatie: renderMeds, gewicht: renderWeight, seks: renderSex, sport: renderSport, dagboek: renderJournal, instellingen: renderSettings })[state.view]();
   }
   function renderBanner() {
     let html = "";
@@ -1140,7 +1151,7 @@ a.link { color: var(--rose); font-weight: 500; }
     obj.time = fd.get("time") != null ? String(fd.get("time") || "") : (obj.time || (d === todayStr() ? nowHM() : ""));
     put(obj);
     toast(ti.name + " bewaard");
-    if ((state.view === "medicatie" && type === "med") || (state.view === "gewicht" && type === "weight") || (state.view === "seks" && (type === "sex" || type === "partnerSolo")) || (state.view === "sport" && type === "sport")) { if (type === "med") state.medDate = d; closeSheet(); } else openDay(d);
+    if ((state.view === "medicatie" && type === "med") || (state.view === "gewicht" && type === "weight") || (state.view === "seks" && (type === "sex" || type === "partnerSolo")) || (state.view === "sport" && type === "sport") || (state.view === "dagboek" && type === "journal")) { if (type === "med") state.medDate = d; closeSheet(); } else openDay(d);
   }
 
   /* ---------- Google Agenda: afspraken maken, aanpassen, verwijderen ---------- */
@@ -1488,6 +1499,58 @@ a.link { color: var(--rose); font-weight: 500; }
     bindCols("sxFreq", items); bindCols("psFreq", psItems);
   }
 
+  /* ---------- Dagboek ---------- */
+  function journalCtx(d) {
+    const es = entriesOn(d), pills = [];
+    const per = es.find(e => e.type === "period" && e.val.flow !== "spot"); if (per) pills.push(`<span class="pill rose">🩸 menstruatie</span>`);
+    const mood = es.find(e => e.type === "mood"); if (mood && (mood.val.tags || []).length) pills.push(`<span class="pill mauve">🌈 ${esc(mood.val.tags.join(", ").toLowerCase())}</span>`);
+    es.filter(e => e.type === "sport").forEach(e => pills.push(`<span class="pill plus">${SPORT_EMOJI[e.val.kind] || "🏃‍♀️"} ${esc((e.val.kind || "").toLowerCase())}</span>`));
+    return pills.join("");
+  }
+  function journalList() {
+    const q = (state.jq || "").trim().toLowerCase();
+    const list = all("entry").filter(e => e.type === "journal" && (!q || (e.note || "").toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
+    if (!list.length) return `<p class="empty">${q ? "Niets gevonden voor “" + esc(state.jq) + "”." : "Nog geen dagboek. Schrijf hierboven je eerste stukje."}</p>`;
+    const mark = txt => { const h = esc(txt); if (!q) return h; const qe = esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); return h.replace(new RegExp(qe, "gi"), m => `<mark>${m}</mark>`); };
+    let out = "", cur = "";
+    list.forEach(e => {
+      const mk = e.date.slice(0, 7);
+      if (mk !== cur) { cur = mk; const d = parseD(mk + "-01"); out += `<h3 class="jr-month">${MONTHS[d.getMonth()]} ${d.getFullYear()}</h3>`; }
+      out += `<button class="jr-entry${(e.note || "").length > 600 && !q ? " clip" : ""}" data-edit-entry="${e.id}"><div class="hd"><b>${esc(fmtDate(e.date).replace(/^./, c => c.toUpperCase()))}</b>${e.date.slice(0, 4) !== todayStr().slice(0, 4) ? `<span class="muted">${e.date.slice(0, 4)}</span>` : ""}${journalCtx(e.date)}</div><div class="tx">${mark(e.note || "")}</div></button>`;
+    });
+    return `<p class="explain">${list.length} ${list.length === 1 ? "stukje" : "stukjes"}${q ? " gevonden" : ""}. Tik op een stukje om het aan te passen.</p>` + out;
+  }
+  function renderJournal() {
+    const t = todayStr(), d = isDate(state.jDate) && state.jDate <= t ? state.jDate : t;
+    const ex = findOne(d, "journal");
+    const all_ = all("entry").filter(e => e.type === "journal");
+    const yearAgo = findOne(addDays(t, -365), "journal") || findOne(ymd(new Date(+t.slice(0, 4) - 1, +t.slice(5, 7) - 1, +t.slice(8, 10))), "journal");
+    viewEl.innerHTML = `<div class="page-head"><h1>Dagboek</h1><span class="muted">${all_.length} ${all_.length === 1 ? "stukje" : "stukjes"} · ${all_.filter(e => e.date.slice(0, 7) === t.slice(0, 7)).length} deze maand</span></div>
+      <div class="grid"><div class="col span-8">
+        <div class="card"><div class="card-head"><h2>${ex ? "Aanvullen" : "Schrijven"}</h2><input class="input" type="date" id="jDate" value="${d}" max="${t}" aria-label="Dag" style="width:auto;min-height:38px;padding:6px 10px"></div>
+          <form id="jForm" class="stack"><textarea class="input" name="note" rows="6" placeholder="Hoe was je dag? Wat wil je onthouden?" aria-label="Dagboektekst">${esc(ex ? ex.note || "" : "")}</textarea>
+            <div class="form-actions"><span class="muted" style="font-size:13px">${ex ? "Er staat al een stukje voor " + esc(fmtDate(d)) + "; je past het aan." : esc(fmtDate(d).replace(/^./, c => c.toUpperCase()))}</span><div class="right"><button class="btn primary">Bewaren</button></div></div></form></div>
+        <div class="card"><div class="card-head"><h2>Je dagboek</h2></div>
+          <input class="input" type="search" id="jSearch" placeholder="Zoeken in je dagboek…" value="${esc(state.jq || "")}" aria-label="Zoeken" style="margin-bottom:16px">
+          <div id="jList">${journalList()}</div></div>
+      </div><div class="col span-4">
+        ${yearAgo ? `<div class="card"><div class="card-head"><h2>Een jaar geleden</h2><span class="sub">${esc(fmtShort(yearAgo.date))} ${yearAgo.date.slice(0, 4)}</span></div><button class="jr-entry clip" data-edit-entry="${yearAgo.id}" style="margin:0"><div class="tx">${esc(yearAgo.note || "")}</div></button></div>` : ""}
+        <div class="card"><div class="card-head"><h2>Op welke dagen</h2></div>${jrMonth()}</div>
+      </div></div>`;
+  }
+  function jrMonth() {
+    const t = todayStr(), m = state.jMonth || t.slice(0, 7);
+    const [y, mo] = m.split("-").map(Number), first = new Date(y, mo - 1, 1);
+    const off = (first.getDay() + 6) % 7, start = addDays(ymd(first), -off), weeks = Math.ceil((off + new Date(y, mo, 0).getDate()) / 7);
+    let cells = DSHORT.map(x => `<div class="dh">${x}</div>`).join("");
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = addDays(start, i), has = !!findOne(d, "journal");
+      cells += `<button type="button" data-jday="${d}" class="${d.slice(0, 7) !== m ? "out" : ""}${d === t ? " today" : ""}" aria-label="${esc(fmtDate(d) + (has ? ", dagboek" : ""))}"${d > t ? " disabled" : ""}>${parseD(d).getDate()}<span class="dt">${has ? '<i class="s" style="background:var(--mauve)"></i>' : ""}</span></button>`;
+    }
+    return `<div class="mini-head"><button class="icon-btn" data-jmonth="-1" aria-label="Vorige maand">‹</button><b>${MONTHS[mo - 1]} ${y}</b><button class="icon-btn" data-jmonth="1" aria-label="Volgende maand">›</button></div>
+      <div class="mini">${cells}</div><p class="note-small">Tik op een dag om te schrijven of je stukje te lezen.</p>`;
+  }
+
   /* ---------- Sport ---------- */
   // Buckets for a period: weeks for 1–3 months, months beyond, quarters for very long periods.
   function periodBuckets(key, from, t) {
@@ -1819,14 +1882,16 @@ a.link { color: var(--rose); font-weight: 500; }
     if (ds.delEntry) {
       if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
       const x = data.items[ds.delEntry], d = x && x.date; remove(ds.delEntry); toast("Verwijderd");
-      if (x && ((state.view === "medicatie" && x.type === "med") || (state.view === "gewicht" && x.type === "weight") || (state.view === "seks" && (x.type === "sex" || x.type === "partnerSolo")) || (state.view === "sport" && x.type === "sport"))) closeSheet(); else openDay(d || todayStr()); return;
+      if (x && ((state.view === "medicatie" && x.type === "med") || (state.view === "gewicht" && x.type === "weight") || (state.view === "seks" && (x.type === "sex" || x.type === "partnerSolo")) || (state.view === "sport" && x.type === "sport") || (state.view === "dagboek" && x.type === "journal"))) closeSheet(); else openDay(d || todayStr()); return;
     }
     if ("predAll" in ds) { state.predAll = !state.predAll; render(); return; }
     if ("wall" in ds) { state.wAll = !state.wAll; render(); return; }
     if (ds.sxmonth) { const [y, m] = (state.sxMonth || todayStr().slice(0, 7)).split("-").map(Number); state.sxMonth = ymd(new Date(y, m - 1 + +ds.sxmonth, 1)).slice(0, 7); render(); return; }
+    if (ds.jday) { state.jDate = ds.jday; render(); const ta = viewEl.querySelector("#jForm textarea"); if (ta) { ta.focus(); ta.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
+    if (ds.jmonth) { const [y, m] = (state.jMonth || todayStr().slice(0, 7)).split("-").map(Number); state.jMonth = ymd(new Date(y, m - 1 + +ds.jmonth, 1)).slice(0, 7); render(); return; }
     if ("more" in ds) {
       ev.preventDefault();
-      const links = [["gewicht", "i-weight", "Gewicht"], ["seks", "i-heart", "Seks"], ["sport", "i-sport", "Sport"], ["instellingen", "i-set", "Instellingen"]];
+      const links = [["medicatie", "i-pill", "Medicatie"], ["cyclus", "i-cycle", "Cyclus"], ["dagboek", "i-book", "Dagboek"], ["sport", "i-sport", "Sport"], ["instellingen", "i-set", "Instellingen"]];
       openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Meer</h2><button class="icon-btn" data-close aria-label="Sluiten">×</button></div>
         <nav class="more-list">${links.map(([v, ic, n]) => `<a href="#${v}" data-more-go${state.view === v ? ' aria-current="page"' : ""}><svg class="nav-ico"><use href="#${ic}"/></svg>${n}</a>`).join("")}</nav>`, { kind: "more" });
       return;
@@ -1870,6 +1935,13 @@ a.link { color: var(--rose); font-weight: 500; }
   });
   document.addEventListener("submit", async ev => {
     const f = ev.target; ev.preventDefault();
+    if (f.id === "jForm") {
+      const txt = String(new FormData(f).get("note") || "").trim(), t0 = todayStr();
+      const d = isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0, ex = findOne(d, "journal");
+      if (!txt) { if (ex) { remove(ex.id); toast("Stukje verwijderd"); render(); } else toast("Schrijf eerst iets."); return; }
+      put({ ...(ex || { id: uid(), kind: "entry", type: "journal", date: d, val: {}, time: d === t0 ? nowHM() : "" }), note: txt });
+      toast("Bewaard in je dagboek"); render(); return;
+    }
     if (f.id === "wForm") {
       const fd = new FormData(f), d = fd.get("date"), n = Number(String(fd.get("value") || "").trim().replace(",", "."));
       const er = $("#wErr");
@@ -1907,7 +1979,11 @@ a.link { color: var(--rose); font-weight: 500; }
       lsSet(PIN_KEY, await hashPin(p)); sessionStorage.setItem("dayaura-unlocked", "1"); toast("Pincode ingesteld"); closeSheet();
     }
   });
-  document.addEventListener("change", e => { if (e.target.id === "medDateInp" && isDate(e.target.value)) { state.medDate = e.target.value; render(); } });
+  document.addEventListener("input", e => {
+    if (e.target.id === "jSearch") { state.jq = e.target.value; const l = $("#jList"); if (l) l.innerHTML = journalList(); }
+  });
+  document.addEventListener("change", e => {
+    if (e.target.id === "jDate" && isDate(e.target.value)) { state.jDate = e.target.value; render(); return; } if (e.target.id === "medDateInp" && isDate(e.target.value)) { state.medDate = e.target.value; render(); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheetEl.hidden) closeSheet(); });
   window.addEventListener("hashchange", route);
   let rsz = null; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (state.view === "gewicht" && state.wRedraw) state.wRedraw(); }, 150); });
