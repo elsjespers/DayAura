@@ -6,7 +6,7 @@ Je eigen kalender, in de stijl van TimeAura en FinAura: één bestand (`index.ht
 
 - **Vandaag**: je agenda (vandaag, morgen en overmorgen) groot in het midden; rechts de snelknoppen om te registreren, medicatie om af te vinken, je afspraken van vandaag en morgen uit Google Agenda.
 - **Google Agenda**: afspraken bekijken, toevoegen, aanpassen en verwijderen vanuit DayAura (tik op een afspraak of op **+ Afspraak**). Je registraties komen nooit in je agenda.
-- **Kalender**: maandoverzicht met menstruatie, verwachte menstruatie, vruchtbare dagen, eisprong, je registraties en Google-afspraken. Tik op een dag voor alle details en om iets toe te voegen.
+- **Kalender**: maandoverzicht (met knoppen om agenda's, je registraties of de cyclus even te verbergen) met menstruatie, verwachte menstruatie, vruchtbare dagen, eisprong, je registraties en Google-afspraken. Tik op een dag voor alle details en om iets toe te voegen.
 - **Cyclus**: voorspellingen voor de volgende maanden, gemiddelde/kortste/langste cyclus, vorige cycli, temperatuurgrafiek, meest voorkomende symptomen.
 - **Gewicht**: snel je gewicht invullen (ook voor eerdere dagen), grafiek met 7-daags gemiddelde en optioneel doelgewicht, periodes van 1 maand tot alles, verschil sinds 7/30 dagen, BMI als je je lengte invult, en een lijst van alle metingen.
 - **Seks**: overzicht met laatste keer, deze week/maand, gemiddeld per week en langste pauze; grafiek per week/maand, een maandkalender met stipjes; waar, bescherming, fase in je cyclus, moment van de dag en extra's. Kies 3 maanden, 6 maanden, 1 jaar of alles.

@@ -462,7 +462,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.7.2";
+  const APP_VERSION = "1.8";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -995,7 +995,20 @@ a.link { color: var(--rose); font-weight: 500; }
   }
 
   /* ---------- Kalender ---------- */
+  // What the Kalender tab shows (per device): hide calendars, your registrations or the cycle for a while.
+  const CALVIEW_KEY = "dayaura-calview-v1";
+  const calView = () => { const v = lsGet(CALVIEW_KEY, null); return { hidden: Array.isArray(v && v.hidden) ? v.hidden : [] }; };
+  function calFilterBar() {
+    const cv = calView(), off = new Set(cloud.st.calOff || []);
+    const cals = calOn() ? (gcal.calendars || []).filter(c => !off.has(c.id)) : [];
+    const opts = [["_cycle", "Cyclus", "var(--rose)"], ["_entries", "Mijn registraties", "var(--peach)"], ...cals.map(c => [c.id, c.name, c.color])];
+    const n = opts.filter(o => cv.hidden.includes(o[0])).length;
+    return `<div class="range cal-filter" role="group" aria-label="Wat toon je in de kalender" style="margin-bottom:14px">
+      ${opts.map(([id, name, col]) => { const on = !cv.hidden.includes(id); return `<button type="button" data-calview="${esc(id)}" aria-pressed="${on}" title="${on ? "Verbergen" : "Tonen"}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${on ? esc(col) : "transparent"};border:1.5px solid ${esc(col)}"></i>${esc(name)}</button>`; }).join("")}
+      ${n ? `<button type="button" data-calview-all aria-pressed="false">Alles tonen</button>` : ""}</div>`;
+  }
   function renderCalendar(embed) {
+    const cv = embed ? { hidden: [] } : calView();
     const [y, m] = state.month.split("-").map(Number);
     const first = new Date(y, m - 1, 1), t = todayStr();
     const startOff = (first.getDay() + 6) % 7;
@@ -1004,15 +1017,15 @@ a.link { color: var(--rose); font-weight: 500; }
     const weeks = Math.ceil((startOff + new Date(y, m, 0).getDate()) / 7);
     let cells = DSHORT.map(d => `<div class="dh">${d}</div>`).join("");
     for (let i = 0; i < weeks * 7; i++) {
-      const d = addDays(gridStart, i), mk = cy.dayMap[d] || {};
+      const d = addDays(gridStart, i), mk = cv.hidden.includes("_cycle") ? {} : (cy.dayMap[d] || {});
       const cls = ["cday"];
       if (d.slice(0, 7) !== state.month) cls.push("out");
       if (d === t) cls.push("today");
       if (mk.per) cls.push("per"); else if (mk.spot) cls.push("spot"); else if (mk.pred) cls.push("pred");
       if (mk.fert) cls.push("fert"); if (mk.ovu) cls.push("ovu");
-      const es = entriesOn(d).filter(e => e.type !== "period");
+      const es = cv.hidden.includes("_entries") ? [] : entriesOn(d).filter(e => e.type !== "period");
       const colors = [...new Set(es.map(e => typeInfo(e.type).color))];
-      const evs = eventsOn(d);
+      const evs = eventsOn(d).filter(ev => !cv.hidden.includes(ev.cal));
       if (evs.length) colors.push(evs[0].color || "#4A7FB0");
       const label = fmtDate(d) + (mk.per ? ", menstruatie" : mk.pred ? ", verwachte menstruatie" : "") + (mk.ovu ? ", verwachte eisprong" : mk.fert ? ", vruchtbaar" : "") + (es.length ? ", " + es.length + " registraties" : "") + (evs.length ? ", " + evs.length + " afspraken" : "");
       cells += `<button class="${cls.join(" ")}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${parseD(d).getDate()}</span>
@@ -1026,7 +1039,7 @@ a.link { color: var(--rose); font-weight: 500; }
         ${calOn() && !tokenOk() && gcal.fetched && (ymd(first) < gcal.from || ymd(new Date(y, m, 1)) > gcal.to) ? `<p class="explain" style="margin-top:12px">Afspraken voor deze maand zijn nog niet opgehaald. <button class="btn small" data-cloud-sync>↻ Ophalen</button></p>` : ""}
       `;
     if (embed) { if (needFetch) setTimeout(() => cloudSync(false, state.month), 0); return { title: MONTHS[m - 1] + " " + y, stepper, body }; }
-    viewEl.innerHTML = `<div class="page-head"><h1>${MONTHS[m - 1]} ${y}</h1>${stepper}</div><div class="card">${body}</div>`;
+    viewEl.innerHTML = `<div class="page-head"><h1>${MONTHS[m - 1]} ${y}</h1>${stepper}</div>${calFilterBar()}<div class="card">${body}</div>`;
     if (needFetch) cloudSync(false, state.month);
   }
 
@@ -1891,6 +1904,11 @@ a.link { color: var(--rose); font-weight: 500; }
     if ("predAll" in ds) { state.predAll = !state.predAll; render(); return; }
     if ("wall" in ds) { state.wAll = !state.wAll; render(); return; }
     if (ds.sxmonth) { const [y, m] = (state.sxMonth || todayStr().slice(0, 7)).split("-").map(Number); state.sxMonth = ymd(new Date(y, m - 1 + +ds.sxmonth, 1)).slice(0, 7); render(); return; }
+    if (ds.calview) {
+      const h = new Set(calView().hidden); if (h.has(ds.calview)) h.delete(ds.calview); else h.add(ds.calview);
+      lsSet(CALVIEW_KEY, { hidden: [...h] }); render(); return;
+    }
+    if ("calviewAll" in ds) { lsSet(CALVIEW_KEY, { hidden: [] }); render(); return; }
     if (ds.jday) { state.jDate = ds.jday; render(); const ta = viewEl.querySelector("#jForm textarea"); if (ta) { ta.focus(); ta.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
     if (ds.jmonth) { const [y, m] = (state.jMonth || todayStr().slice(0, 7)).split("-").map(Number); state.jMonth = ymd(new Date(y, m - 1 + +ds.jmonth, 1)).slice(0, 7); render(); return; }
     if ("more" in ds) {
