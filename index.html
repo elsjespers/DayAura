@@ -465,7 +465,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.9";
+  const APP_VERSION = "1.9.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -1711,7 +1711,11 @@ a.link { color: var(--rose); font-weight: 500; }
     const goal = +c.weightGoal || 0, height = +c.height || 0;
     const bmi = last && height ? last.val.value / Math.pow(height / 100, 2) : 0;
     const todayW = findOne(t, "weight");
+    // An own registration called "Gewicht" (made before this tab existed) is offered to be moved here.
+    const oldW = customTypes().find(x => /^(gewicht|weight)$/i.test((x.name || "").trim()));
+    const oldWN = oldW ? all("entry").filter(e => e.type === oldW.id).length : 0;
     viewEl.innerHTML = `<div class="page-head"><h1>Gewicht</h1></div>
+      ${oldW ? `<div class="banner warn"><p>Je hebt ook een eigen registratie <b>${esc(oldW.emoji || "")} ${esc(oldW.name)}</b>${oldWN ? ` met ${oldWN} meting${oldWN === 1 ? "" : "en"}` : ""}. Die staan nog niet in dit tabblad. Zet ze over, dan komt alles samen en gebruikt de snelknop op Vandaag voortaan dit tabblad.</p><button class="btn small primary" data-weight-migrate="${oldW.id}">Overzetten</button></div>` : ""}
       <div class="grid"><div class="col span-8">
         <div class="card"><div class="card-head"><h2>Verloop</h2><div class="range" role="group" aria-label="Periode">${RANGES.map(r => `<button type="button" data-wrange="${r[0]}" aria-pressed="${r === rng}">${r[1]}</button>`).join("")}</div></div>
           ${shown.length >= 2 ? `<div class="wchart" id="wchart"></div>
@@ -1969,6 +1973,18 @@ a.link { color: var(--rose); font-weight: 500; }
     if (ds.sprange) { state.spRange = ds.sprange; render(); return; }
     if ("spkind" in ds) { state.spKind = ds.spkind; render(); return; }
     if (ds.spmonth) { const [y, m] = (state.spMonth || todayStr().slice(0, 7)).split("-").map(Number); state.spMonth = ymd(new Date(y, m - 1 + +ds.spmonth, 1)).slice(0, 7); render(); return; }
+    if (ds.weightMigrate) {
+      const id = ds.weightMigrate; let moved = 0, skipped = 0;
+      all("entry").filter(e => e.type === id).forEach(e => {
+        const n = e.val && typeof e.val.value === "number" ? e.val.value : Number(String((e.val && e.val.value) || "").replace(",", "."));
+        const there = findOne(e.date, "weight");
+        if (n >= 20 && n <= 400 && !there) { put({ ...e, type: "weight", val: { value: Math.round(n * 10) / 10 } }); moved++; }
+        else { remove(e.id); skipped++; }
+      });
+      remove(id);
+      const q = cfg().quick || []; if (!q.includes("weight")) saveCfg({ quick: [...q, "weight"] });
+      toast(moved + " meting" + (moved === 1 ? "" : "en") + " overgezet" + (skipped ? " (" + skipped + " dubbel of ongeldig, niet overgenomen)" : "")); render(); return;
+    }
     if (ds.sportMigrate) {
       const id = ds.sportMigrate;
       const ct = data.items[id] || {}, isNum = ct.input === "number", unit = (ct.unit || "").toLowerCase();
