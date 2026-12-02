@@ -367,6 +367,9 @@ a.link { color: var(--rose); font-weight: 500; }
 .jr-entry .tx { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .jr-entry mark { background: var(--warn-soft); color: inherit; border-radius: 3px; }
 .jr-entry.clip .tx { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.cal-filter .cvchip { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.cal-filter .cvchip.dragging { opacity: .85; box-shadow: var(--shadow); transform: scale(1.06); cursor: grabbing; border-color: var(--rose); }
+@media (pointer: fine) { .cal-filter .cvchip { cursor: grab; } }
 .hbars { display: grid; gap: 10px; }
 .hbar { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 14px; }
 .hbar .tr { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
@@ -462,7 +465,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "1.8.1";
+  const APP_VERSION = "1.9";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -997,15 +1000,58 @@ a.link { color: var(--rose); font-weight: 500; }
   /* ---------- Kalender ---------- */
   // What the Kalender tab shows (per device): hide calendars, your registrations or the cycle for a while.
   const CALVIEW_KEY = "dayaura-calview-v1";
-  const calView = () => { const v = lsGet(CALVIEW_KEY, null); return { hidden: Array.isArray(v && v.hidden) ? v.hidden : [] }; };
+  const calView = () => { const v = lsGet(CALVIEW_KEY, null) || {}; return { hidden: Array.isArray(v.hidden) ? v.hidden : [], order: Array.isArray(v.order) ? v.order : [] }; };
+  const saveCalView = patch => lsSet(CALVIEW_KEY, { ...calView(), ...patch });
   function calFilterBar() {
     const cv = calView(), off = new Set(cloud.st.calOff || []);
     const cals = calOn() ? (gcal.calendars || []).filter(c => !off.has(c.id)) : [];
-    const opts = [["_cycle", "Cyclus", "var(--rose)"], ["_entries", "Mijn registraties", "var(--peach)"], ...cals.map(c => [c.id, c.name, c.color])];
+    // Your own order first (dragged), then anything new; cycle and registrations last by default.
+    let opts = [...cals.map(c => [c.id, c.name, c.color]), ["_entries", "Mijn registraties", "var(--peach)"], ["_cycle", "Cyclus", "var(--rose)"]];
+    const pos = id => { const i = cv.order.indexOf(id); return i < 0 ? 1e6 : i; };
+    opts = opts.map((o, i) => [o, i]).sort((a, b) => (pos(a[0][0]) - pos(b[0][0])) || (a[1] - b[1])).map(x => x[0]);
     const n = opts.filter(o => cv.hidden.includes(o[0])).length;
     return `<div class="range cal-filter" role="group" aria-label="Wat toon je in de kalender" style="margin-bottom:14px">
-      ${opts.map(([id, name, col]) => { const on = !cv.hidden.includes(id); return `<button type="button" data-calview="${esc(id)}" aria-pressed="${on}" title="${on ? "Verbergen" : "Tonen"}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${on ? esc(col) : "transparent"};border:1.5px solid ${esc(col)}"></i>${esc(name)}</button>`; }).join("")}
-      ${n ? `<button type="button" data-calview-all aria-pressed="false">Alles tonen</button>` : ""}</div>`;
+      ${opts.map(([id, name, col]) => { const on = !cv.hidden.includes(id); return `<button type="button" class="cvchip" data-calview="${esc(id)}" aria-pressed="${on}" title="${on ? "Tik om te verbergen" : "Tik om te tonen"} · sleep om te verplaatsen"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${on ? esc(col) : "transparent"};border:1.5px solid ${esc(col)}"></i>${esc(name)}</button>`; }).join("")}
+      ${n ? `<button type="button" data-calview-all aria-pressed="false">Alles tonen</button>` : ""}</div>
+      <p class="note-small cal-filter-hint" style="margin:-6px 0 14px">Tik om te tonen of te verbergen. Sleep een knop om de volgorde te wijzigen${matchMedia("(pointer: coarse)").matches ? " (hou eerst even ingedrukt)" : ""}.</p>`;
+  }
+  // Drag the filter buttons into your own order. Mouse: just drag. Touch: hold briefly, then drag.
+  function bindCalDrag() {
+    const bar = viewEl.querySelector(".cal-filter"); if (!bar) return;
+    let drag = null;
+    const start = () => { if (!drag) return; drag.active = true; drag.btn.classList.add("dragging"); try { drag.btn.setPointerCapture(drag.pid); } catch (e) {} if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {} };
+    const end = () => {
+      if (!drag) return; clearTimeout(drag.timer);
+      if (drag.active) {
+        drag.btn.classList.remove("dragging");
+        saveCalView({ order: [...bar.querySelectorAll("[data-calview]")].map(b => b.dataset.calview) });
+        // The click that ends a drag must not toggle the button.
+        const stop = e => { e.stopPropagation(); e.preventDefault(); };
+        window.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener("click", stop, { capture: true }), 50);
+      }
+      drag = null;
+    };
+    bar.querySelectorAll("[data-calview]").forEach(btn => {
+      btn.addEventListener("pointerdown", e => {
+        if (e.button > 0) return;
+        drag = { btn, x: e.clientX, y: e.clientY, pid: e.pointerId, touch: e.pointerType !== "mouse", active: false };
+        if (drag.touch) drag.timer = setTimeout(start, 350);
+      });
+      btn.addEventListener("contextmenu", e => e.preventDefault());
+    });
+    bar.addEventListener("pointermove", e => {
+      if (!drag) return;
+      if (!drag.active) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        if (drag.touch) { clearTimeout(drag.timer); drag = null; return; } // a swipe: let the page scroll
+        start();
+      }
+      e.preventDefault();
+      const over = document.elementFromPoint(e.clientX, e.clientY), tgt = over && over.closest("[data-calview]");
+      if (tgt && tgt !== drag.btn && tgt.parentNode === bar) { const r = tgt.getBoundingClientRect(); bar.insertBefore(drag.btn, e.clientX > r.left + r.width / 2 ? tgt.nextSibling : tgt); }
+    });
+    bar.addEventListener("touchmove", e => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
+    bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
   }
   function renderCalendar(embed) {
     const cv = embed ? { hidden: [] } : calView();
@@ -1040,6 +1086,7 @@ a.link { color: var(--rose); font-weight: 500; }
       `;
     if (embed) { if (needFetch) setTimeout(() => cloudSync(false, state.month), 0); return { title: MONTHS[m - 1] + " " + y, stepper, body }; }
     viewEl.innerHTML = `<div class="page-head"><h1>${MONTHS[m - 1]} ${y}</h1>${stepper}</div>${calFilterBar()}<div class="card">${body}</div>`;
+    bindCalDrag();
     if (needFetch) cloudSync(false, state.month);
   }
 
@@ -1906,9 +1953,9 @@ a.link { color: var(--rose); font-weight: 500; }
     if (ds.sxmonth) { const [y, m] = (state.sxMonth || todayStr().slice(0, 7)).split("-").map(Number); state.sxMonth = ymd(new Date(y, m - 1 + +ds.sxmonth, 1)).slice(0, 7); render(); return; }
     if (ds.calview) {
       const h = new Set(calView().hidden); if (h.has(ds.calview)) h.delete(ds.calview); else h.add(ds.calview);
-      lsSet(CALVIEW_KEY, { hidden: [...h] }); render(); return;
+      saveCalView({ hidden: [...h] }); render(); return;
     }
-    if ("calviewAll" in ds) { lsSet(CALVIEW_KEY, { hidden: [] }); render(); return; }
+    if ("calviewAll" in ds) { saveCalView({ hidden: [] }); render(); return; }
     if (ds.jday) { state.jDate = ds.jday; render(); const ta = viewEl.querySelector("#jForm textarea"); if (ta) { ta.focus(); ta.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
     if (ds.jmonth) { const [y, m] = (state.jMonth || todayStr().slice(0, 7)).split("-").map(Number); state.jMonth = ymd(new Date(y, m - 1 + +ds.jmonth, 1)).slice(0, 7); render(); return; }
     if ("more" in ds) {
