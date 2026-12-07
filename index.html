@@ -207,6 +207,14 @@ button.ev-item:hover { background: var(--surface-2); }
 .stepper .lbl { min-width: 150px; text-align: center; font-weight: 500; text-transform: capitalize; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 /* Wide month view (computer): roomy cells like Google Agenda, all-day items as bars across days */
+/* The month uses the full width of the screen on a computer, like Google Agenda. */
+@media (min-width: 1000px) {
+  body[data-view="kalender"] main.wrap { max-width: none; padding-left: 20px; padding-right: 20px; }
+  body[data-view="kalender"] main { padding-top: 16px; padding-bottom: 24px; }
+  body[data-view="kalender"] .page-head { margin-bottom: 10px; }
+  body[data-view="kalender"] #view > .card { padding: 6px 8px 12px; border-radius: 18px; }
+  body[data-view="kalender"] .mgrid { margin: 0; }
+}
 .mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); margin: 0 -8px; }
 .mgrid .mh { text-align: center; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 8px 0 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .mcell { position: relative; min-width: 0; height: var(--cellh, 130px); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 4px 0 2px; cursor: pointer; overflow: visible; }
@@ -493,7 +501,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.0";
+  const APP_VERSION = "2.0.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -902,6 +910,7 @@ a.link { color: var(--rose); font-weight: 500; }
     render(); window.scrollTo(0, 0);
   }
   function render() {
+    document.body.dataset.view = state.view;
     document.querySelectorAll("[data-view]").forEach(a => a.setAttribute("aria-current", a.dataset.view === state.view ? "page" : "false"));
     document.querySelectorAll("[data-more]").forEach(a => a.setAttribute("aria-current", MORE_VIEWS.includes(state.view) ? "page" : "false"));
     renderBanner();
@@ -1083,7 +1092,7 @@ a.link { color: var(--rose); font-weight: 500; }
   }
   // Computer: a roomy month like Google Agenda. Multi-day and all-day items are bars that line up across the week.
   function monthWide(gridStart, weeks, cv, cy) {
-    const t = todayStr(), cellH = Math.max(140, Math.floor((window.innerHeight - 250) / weeks));
+    const t = todayStr(), cellH = Math.max(140, Math.floor((window.innerHeight - 215) / weeks));
     const maxRows = Math.max(2, Math.floor((cellH - 36) / 24));
     let html = DSHORT.map(d => `<div class="mh">${d}</div>`).join("");
     for (let w = 0; w < weeks; w++) {
