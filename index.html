@@ -501,7 +501,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.0.2";
+  const APP_VERSION = "2.0.3";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -873,7 +873,8 @@ a.link { color: var(--rose); font-weight: 500; }
       if (!e.needsTap) cloud.err = String((e && e.message) || e).replace(/^Error:\s*/, "");
     } finally {
       cloud.busy = false; cloudSave(); renderCloud();
-      if (sheetEl.hidden && !(state.view === "instellingen" && state.editing)) render();
+      const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest("#jForm, #wForm, #cycForm, #wCfgForm");
+      if (sheetEl.hidden && !typing && !(state.view === "instellingen" && state.editing)) render();
       else if (state.view === "instellingen") renderCloudCard();
       if (cloud.st.dirty && tokenOk() && cloud.seq !== startSeq) scheduleSync();
     }
@@ -905,7 +906,7 @@ a.link { color: var(--rose); font-weight: 500; }
   /* ---------- App state & routing ---------- */
   const MORE_VIEWS = ["medicatie", "cyclus", "dagboek", "sport", "instellingen"];
   const VIEWS = ["vandaag", "kalender", "gewicht", "seks", "medicatie", "cyclus", "dagboek", "sport", "instellingen"];
-  const state = { view: "vandaag", month: todayStr().slice(0, 7), editing: false, medDate: "" };
+  const state = { jDraft: lsGet("dayaura-jdraft-v1", null), jDate: (lsGet("dayaura-jdraft-v1", null) || {}).d || "", view: "vandaag", month: todayStr().slice(0, 7), editing: false, medDate: "" };
   function route() {
     const h = location.hash.replace("#", "");
     state.view = VIEWS.includes(h) ? h : "vandaag";
@@ -1674,13 +1675,16 @@ a.link { color: var(--rose); font-weight: 500; }
   function renderJournal() {
     const t = todayStr(), d = isDate(state.jDate) && state.jDate <= t ? state.jDate : t;
     const ex = findOne(d, "journal");
+    // Text you typed but did not save yet stays, also when the screen is redrawn or you pick another day.
+    const draft = state.jDraft && state.jDraft.d === d ? state.jDraft : null;
+    const text = draft ? draft.text : (ex ? ex.note || "" : "");
     const all_ = all("entry").filter(e => e.type === "journal");
     const yearAgo = findOne(addDays(t, -365), "journal") || findOne(ymd(new Date(+t.slice(0, 4) - 1, +t.slice(5, 7) - 1, +t.slice(8, 10))), "journal");
     viewEl.innerHTML = `<div class="page-head"><h1>Dagboek</h1><span class="muted">${all_.length} ${all_.length === 1 ? "stukje" : "stukjes"} · ${all_.filter(e => e.date.slice(0, 7) === t.slice(0, 7)).length} deze maand</span></div>
       <div class="grid"><div class="col span-8">
         <div class="card"><div class="card-head"><h2>${ex ? "Aanvullen" : "Schrijven"}</h2><input class="input" type="date" id="jDate" value="${d}" max="${t}" aria-label="Dag" style="width:auto;min-height:38px;padding:6px 10px"></div>
-          <form id="jForm" class="stack"><textarea class="input" name="note" rows="6" placeholder="Hoe was je dag? Wat wil je onthouden?" aria-label="Dagboektekst">${esc(ex ? ex.note || "" : "")}</textarea>
-            <div class="form-actions"><span class="muted" style="font-size:13px">${ex ? "Er staat al een stukje voor " + esc(fmtDate(d)) + "; je past het aan." : esc(fmtDate(d).replace(/^./, c => c.toUpperCase()))}</span><div class="right"><button class="btn primary">Bewaren</button></div></div></form></div>
+          <form id="jForm" class="stack"><textarea class="input" name="note" id="jText" rows="6" placeholder="Hoe was je dag? Wat wil je onthouden?" aria-label="Dagboektekst">${esc(text)}</textarea>
+            <div class="form-actions"><span class="muted" style="font-size:13px" id="jHint">${draft && draft.note ? esc(draft.note) : draft ? "Nog niet bewaard · " + esc(fmtDate(d)) : ex ? "Er staat al een stukje voor " + esc(fmtDate(d)) + "; je past het aan." : esc(fmtDate(d).replace(/^./, c => c.toUpperCase()))}</span><div class="right"><button class="btn primary">Bewaren</button></div></div></form></div>
         <div class="card"><div class="card-head"><h2>Je dagboek</h2></div>
           <input class="input" type="search" id="jSearch" placeholder="Zoeken in je dagboek…" value="${esc(state.jq || "")}" aria-label="Zoeken" style="margin-bottom:16px">
           <div id="jList">${journalList()}</div></div>
@@ -1688,6 +1692,22 @@ a.link { color: var(--rose); font-weight: 500; }
         ${yearAgo ? `<div class="card"><div class="card-head"><h2>Een jaar geleden</h2><span class="sub">${esc(fmtShort(yearAgo.date))} ${yearAgo.date.slice(0, 4)}</span></div><button class="jr-entry clip" data-edit-entry="${yearAgo.id}" style="margin:0"><div class="tx">${esc(yearAgo.note || "")}</div></button></div>` : ""}
         <div class="card"><div class="card-head"><h2>Op welke dagen</h2></div>${jrMonth()}</div>
       </div></div>`;
+  }
+  const JDRAFT_KEY = "dayaura-jdraft-v1";
+  // Picking another day takes your unsaved text along; if that day already has a piece, your text goes underneath it.
+  function setJDate(nd) {
+    const t0 = todayStr(); if (!isDate(nd) || nd > t0) nd = t0;
+    const ta = $("#jText"), od = isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0;
+    const oldEx = findOne(od, "journal"), typed = ta ? ta.value : (state.jDraft && state.jDraft.d === od ? state.jDraft.text : "");
+    const unsaved = typed.trim() && typed !== (oldEx ? oldEx.note || "" : "");
+    state.jDate = nd;
+    if (unsaved && nd !== od) {
+      const ex = findOne(nd, "journal");
+      const own = oldEx && typed.startsWith(oldEx.note || "") ? typed.slice((oldEx.note || "").length).trim() : typed.trim();
+      state.jDraft = ex && own ? { d: nd, text: (ex.note || "") + "\n\n" + own, note: "Je tekst is meegegaan; hij staat onder het stukje dat er al was. Nog niet bewaard." } : { d: nd, text: own || typed, note: "Je tekst is meegegaan naar " + fmtDate(nd) + ". Nog niet bewaard." };
+    } else if (!unsaved) state.jDraft = null;
+    lsSet(JDRAFT_KEY, state.jDraft);
+    render();
   }
   function jrMonth() {
     const t = todayStr(), m = state.jMonth || t.slice(0, 7);
@@ -2047,7 +2067,7 @@ a.link { color: var(--rose); font-weight: 500; }
       saveCalView({ hidden: [...h] }); render(); return;
     }
     if ("calviewAll" in ds) { saveCalView({ hidden: [] }); render(); return; }
-    if (ds.jday) { state.jDate = ds.jday; render(); const ta = viewEl.querySelector("#jForm textarea"); if (ta) { ta.focus(); ta.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
+    if (ds.jday) { setJDate(ds.jday); const ta = viewEl.querySelector("#jForm textarea"); if (ta) { ta.focus(); ta.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
     if (ds.jmonth) { const [y, m] = (state.jMonth || todayStr().slice(0, 7)).split("-").map(Number); state.jMonth = ymd(new Date(y, m - 1 + +ds.jmonth, 1)).slice(0, 7); render(); return; }
     if ("more" in ds) {
       ev.preventDefault();
@@ -2110,9 +2130,11 @@ a.link { color: var(--rose); font-weight: 500; }
     if (f.id === "jForm") {
       const txt = String(new FormData(f).get("note") || "").trim(), t0 = todayStr();
       const d = isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0, ex = findOne(d, "journal");
-      if (!txt) { if (ex) { remove(ex.id); toast("Stukje verwijderd"); render(); } else toast("Schrijf eerst iets."); return; }
+      // An empty box never deletes a piece; deleting goes via the piece itself in the list.
+      if (!txt) { toast(ex ? "Het vak is leeg. Een stukje verwijder je via de lijst hieronder." : "Schrijf eerst iets."); return; }
       put({ ...(ex || { id: uid(), kind: "entry", type: "journal", date: d, val: {}, time: d === t0 ? nowHM() : "" }), note: txt });
-      toast("Bewaard in je dagboek"); render(); return;
+      state.jDraft = null; lsSet(JDRAFT_KEY, null); state.jDate = t0;
+      toast("Bewaard bij " + fmtDate(d)); render(); return;
     }
     if (f.id === "wForm") {
       const fd = new FormData(f), d = fd.get("date"), n = Number(String(fd.get("value") || "").trim().replace(",", "."));
@@ -2152,10 +2174,17 @@ a.link { color: var(--rose); font-weight: 500; }
     }
   });
   document.addEventListener("input", e => {
+    if (e.target.id === "jText") {
+      const t0 = todayStr(), d = isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0, ex = findOne(d, "journal");
+      state.jDraft = e.target.value === (ex ? ex.note || "" : "") ? null : { d, text: e.target.value };
+      lsSet(JDRAFT_KEY, state.jDraft);
+      const h = $("#jHint"); if (h) h.textContent = state.jDraft ? "Nog niet bewaard · " + fmtDate(d) : ex ? "Er staat al een stukje voor " + fmtDate(d) + "; je past het aan." : fmtDate(d);
+      return;
+    }
     if (e.target.id === "jSearch") { state.jq = e.target.value; const l = $("#jList"); if (l) l.innerHTML = journalList(); }
   });
   document.addEventListener("change", e => {
-    if (e.target.id === "jDate" && isDate(e.target.value)) { state.jDate = e.target.value; render(); return; } if (e.target.id === "medDateInp" && isDate(e.target.value)) { state.medDate = e.target.value; render(); } });
+    if (e.target.id === "jDate" && isDate(e.target.value)) { setJDate(e.target.value); const ta = $("#jText"); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return; } if (e.target.id === "medDateInp" && isDate(e.target.value)) { state.medDate = e.target.value; render(); } });
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("mcell")) { e.preventDefault(); openDay(e.target.dataset.day); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheetEl.hidden) closeSheet(); });
   window.addEventListener("hashchange", route);
