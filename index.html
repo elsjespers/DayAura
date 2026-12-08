@@ -181,6 +181,10 @@ button.ev-item:hover { background: var(--surface-2); }
 .ev-item .tm { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
 .ev-item .tt { font-weight: 500; border-left: 3px solid var(--cal, var(--blue)); padding-left: 10px; min-width: 0; overflow-wrap: anywhere; }
 .ev-item .tt small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.ev-item .tm small { display: block; font-size: 12px; color: var(--faint); }
+.ev-item.past .tt, .ev-item.past .tm { color: var(--faint); }
+.ev-item.past .tt { border-left-color: var(--line); font-weight: 400; }
+.ev-item.now { background: color-mix(in srgb, var(--rose-soft) 55%, transparent); }
 .empty { color: var(--muted); font-size: 14px; padding: 6px 0; margin: 0; }
 
 /* Medication checklist */
@@ -501,7 +505,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.0.3";
+  const APP_VERSION = "2.0.4";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -980,9 +984,18 @@ a.link { color: var(--rose); font-weight: 500; }
       <div><div class="t1">${esc(t.name)}${d ? ` <span class="muted" style="font-weight:400">· ${esc(d)}</span>` : ""}</div>${e.note ? `<div class="t2">${esc(e.note)}</div>` : ""}</div>
       <span class="amt">${showDate ? esc(fmtShort(e.date)) + " " : ""}${esc(e.time || "")}</span></button>`;
   }
+  // Today's timed appointments that are over are greyed out; the one going on now is marked.
+  function evState(ev) {
+    const t = todayStr(), now = nowHM();
+    if (ev.allDay || ev.start > t) return "";
+    const endDay = ev.last, end = ev.endTime && ev.endTime !== "00:00" ? ev.endTime : (endDay > ev.start ? "24:00" : ev.time);
+    if (endDay < t || (endDay === t && end <= now)) return "past";
+    if (ev.start < t || ev.time <= now) return "now";
+    return "";
+  }
   function eventItems(list) {
-    return list.map(ev => `<button class="ev-item" data-ev="${esc(ev.id)}" style="--cal:${esc(ev.color || "")}">
-      <span class="tm">${ev.allDay ? "hele dag" : esc(ev.time)}</span><span class="tt">${esc(ev.title)}${ev.loc ? `<small>${esc(ev.loc)}</small>` : ""}</span></button>`).join("");
+    return list.map(ev => { const st = evState(ev); return `<button class="ev-item${st ? " " + st : ""}" data-ev="${esc(ev.id)}" style="--cal:${esc(ev.color || "")}">
+      <span class="tm">${ev.allDay ? "hele dag" : esc(ev.time)}${!ev.allDay && ev.endTime && ev.last === ev.start ? `<small>${esc(ev.endTime)}</small>` : ""}</span><span class="tt">${esc(ev.title)}${st === "now" ? ` <span class="pill rose" style="margin-left:4px">nu bezig</span>` : st === "past" ? ` <span class="pill" style="margin-left:4px">voorbij</span>` : ""}${ev.loc ? `<small>${esc(ev.loc)}</small>` : ""}</span></button>`; }).join("");
   }
   function calHint() {
     if (!CLIENT_ID) return "";
