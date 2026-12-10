@@ -505,7 +505,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.1";
+  const APP_VERSION = "2.1.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -1972,6 +1972,9 @@ a.link { color: var(--rose); font-weight: 500; }
     const theme = lsGet("dayaura-theme", "");
     viewEl.innerHTML = `<div class="page-head"><h1>Instellingen</h1></div>
       <div class="grid"><div class="col span-6">
+        <div class="card"><div class="card-head"><h2>Weergave</h2></div>
+          <p class="explain">Kies hoe DayAura eruitziet op dit toestel.</p>
+          <div class="range" role="group" aria-label="Kleurschema">${[["light", "☀️ Licht"], ["dark", "🌙 Donker"], ["", "Zoals je toestel"]].map(([v, l]) => `<button type="button" data-theme-pick="${v}" aria-pressed="${theme === v}">${l}</button>`).join("")}</div></div>
         <div class="card" id="cloudCard"></div>
         <div class="card"><div class="card-head"><h2>Eigen registraties</h2><button class="btn small" data-type-edit="">+ Nieuw</button></div>
           <p class="explain">Wil je nog iets anders bijhouden, zoals water drinken, sport, migraine-aanvallen, gewicht of hoe goed je sliep? Maak er een eigen registratie voor.</p>
@@ -1992,7 +1995,6 @@ a.link { color: var(--rose); font-weight: 500; }
           <div class="stack">
             <p class="explain" style="margin:0">Een pincode houdt nieuwsgierige blikken weg op dit toestel. Ze beveiligt niet tegen iemand met technische toegang tot je toestel.</p>
             <div class="actions" style="margin:0">${pin ? `<button class="btn small" id="pinOff">Pincode uitzetten</button>` : `<button class="btn small" id="pinOn">Pincode instellen</button>`}</div>
-            <label class="field"><span>Weergave</span><select class="input" id="themeSel"><option value="">Zoals je toestel</option><option value="light"${theme === "light" ? " selected" : ""}>Licht</option><option value="dark"${theme === "dark" ? " selected" : ""}>Donker</option></select></label>
           </div></div>
         <div class="card"><div class="card-head"><h2>Back-up</h2></div>
           <p class="explain">Download al je registraties als bestand, of zet een back-up terug. Terugzetten voegt samen met wat er al staat.</p>
@@ -2010,7 +2012,7 @@ a.link { color: var(--rose); font-weight: 500; }
       saveCfg({ cycleLen: clamp(fd.get("cycleLen"), 15, 60, 28), periodLen: clamp(fd.get("periodLen"), 1, 12, 5), luteal: clamp(fd.get("luteal"), 8, 18, 14), showPred: !!fd.get("showPred"), showFertile: !!fd.get("showFertile") });
       toast("Bewaard"); render();
     };
-    $("#themeSel").onchange = e => { lsSet("dayaura-theme", e.target.value); applyTheme(); };
+
     const pOn = $("#pinOn"), pOff = $("#pinOff");
     if (pOn) pOn.onclick = () => pinForm();
     if (pOff) pOff.onclick = () => { lsSet(PIN_KEY, ""); toast("Pincode uitgezet"); render(); };
@@ -2076,7 +2078,11 @@ a.link { color: var(--rose); font-weight: 500; }
       else { $("#lockErr").hidden = false; inp.value = ""; }
     };
   }
-  function applyTheme() { const t = lsGet("dayaura-theme", ""); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
+  function applyTheme() {
+    const t = lsGet("dayaura-theme", ""); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+    const dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", dark ? "#1B1418" : "#FBF5F2");
+  }
 
   /* ---------- Events ---------- */
   document.addEventListener("click", ev => {
@@ -2105,6 +2111,7 @@ a.link { color: var(--rose); font-weight: 500; }
     if ("predAll" in ds) { state.predAll = !state.predAll; render(); return; }
     if ("wall" in ds) { state.wAll = !state.wAll; render(); return; }
     if (ds.sxmonth) { const [y, m] = (state.sxMonth || todayStr().slice(0, 7)).split("-").map(Number); state.sxMonth = ymd(new Date(y, m - 1 + +ds.sxmonth, 1)).slice(0, 7); render(); return; }
+    if ("themePick" in ds) { lsSet("dayaura-theme", ds.themePick); applyTheme(); render(); return; }
     if (ds.calview) {
       const h = new Set(calView().hidden); if (h.has(ds.calview)) h.delete(ds.calview); else h.add(ds.calview);
       saveCalView({ hidden: [...h] }); render(); return;
