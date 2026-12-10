@@ -505,7 +505,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.0.4";
+  const APP_VERSION = "2.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -670,6 +670,14 @@ a.link { color: var(--rose); font-weight: 500; }
       const last = periods[periods.length - 1];
       if (last && diffDays(last.end, d) <= 2) last.end = d; else periods.push({ start: d, end: d });
     });
+    // A period you started with the button (or only its first day registered) runs on by itself until you say it stopped,
+    // so you do not have to register every day. After 10 days it is considered over.
+    const lp = periods[periods.length - 1];
+    if (lp) {
+      const se = findOne(lp.start, "period"), age = diffDays(lp.start, today);
+      if (se && !se.val.closed && (se.val.open || lp.start === lp.end) && age >= 0 && age <= 9 && lp.end < today) { lp.open = true; lp.end = today; }
+      else if (se && !se.val.closed && se.val.open && age >= 0 && age <= 9) lp.open = true;
+    }
     periods.forEach((p, i) => { p.len = diffDays(p.start, p.end) + 1; p.cycle = periods[i + 1] ? diffDays(p.start, periods[i + 1].start) : null; });
     const valid = periods.filter(p => p.cycle && p.cycle >= 15 && p.cycle <= 60).slice(-6);
     const cycleLen = valid.length ? Math.round(mean(valid.map(p => p.cycle))) : c.cycleLen;
@@ -702,14 +710,15 @@ a.link { color: var(--rose); font-weight: 500; }
     const mark = (d, k) => { (res.dayMap[d] = res.dayMap[d] || {})[k] = true; };
     if (c.showFertile) res.fert.forEach(f => { for (let d = f.from; d <= f.to; d = addDays(d, 1)) mark(d, "fert"); mark(f.ov, "ovu"); });
     if (c.showPred) res.preds.forEach(p => { for (let d = p.start; d <= p.end; d = addDays(d, 1)) if (d >= today) mark(d, "pred"); });
-    periods.forEach(p => { for (let d = p.start; d <= p.end; d = addDays(d, 1)) { const e = findOne(d, "period"); if (e && e.val.flow !== "spot") mark(d, "per"); } });
+    periods.forEach(p => { for (let d = p.start; d <= p.end; d = addDays(d, 1)) { const e = findOne(d, "period"); if ((e && e.val.flow !== "spot") || (p.open && !e)) mark(d, "per"); } });
+    res.open = !!(last && last.open);
     all("entry").forEach(e => { if (e.type === "period" && e.val && e.val.flow === "spot") mark(e.date, "spot"); });
     // Phase for today.
     const cd = res.cycleDay, f = res.curFert;
     const today0 = today;
-    if (findOne(today0, "period") && findOne(today0, "period").val.flow !== "spot") res.phase = "Menstruatie";
+    if (res.open || (findOne(today0, "period") && findOne(today0, "period").val.flow !== "spot")) res.phase = res.open ? "Menstruatie · dag " + cd : "Menstruatie";
     else if (res.late) res.phase = "Menstruatie is " + res.late + (res.late === 1 ? " dag" : " dagen") + " later dan verwacht";
-    else if (cd <= periodLen && diffDays(last.end, today) <= 1) res.phase = "Menstruatie";
+    else if (cd <= periodLen && diffDays(last.end, today) <= 1 && !((findOne(last.start, "period") || { val: {} }).val.closed)) res.phase = "Menstruatie";
     else if (f && today >= f.from && today <= f.to) res.phase = today === f.ov ? "Verwachte eisprong" : "Vruchtbare dagen";
     else if (f && today < f.from) res.phase = "Folliculaire fase";
     else res.phase = "Luteale fase";
@@ -1426,7 +1435,7 @@ a.link { color: var(--rose); font-weight: 500; }
     const sexMonth = all("entry").filter(e => e.type === "sex" && e.date.slice(0, 7) === t.slice(0, 7)).length;
     const sexCycle = cy.last ? all("entry").filter(e => e.type === "sex" && e.date >= cy.last.start).length : 0;
     const temps = all("entry").filter(e => e.type === "temp" && cy.last && e.date >= addDays(cy.last.start, -cy.cycleLen)).sort((a, b) => a.date.localeCompare(b.date));
-    viewEl.innerHTML = `<div class="page-head"><h1>Je cyclus</h1><div class="actions" style="margin:0"><button class="btn primary small" data-start-period>Menstruatie gestart</button><button class="btn small" data-past-period>Eerder begonnen…</button></div></div>
+    viewEl.innerHTML = `<div class="page-head"><h1>Je cyclus</h1><div class="actions" style="margin:0">${cy.open ? `<button class="btn primary small" data-stop-period>Menstruatie gestopt</button>` : `<button class="btn primary small" data-start-period>Menstruatie gestart</button>`}<button class="btn small" data-past-period>Eerder begonnen…</button></div></div>
       <div class="grid"><div class="col span-7">
         ${cycleHero(false)}
         <div class="card"><div class="card-head"><h2>Verwacht</h2><span class="sub">het komende jaar</span></div>
@@ -1459,9 +1468,30 @@ a.link { color: var(--rose); font-weight: 500; }
   function startPeriod(d) {
     const ex = findOne(d, "period");
     if (ex && ex.val.flow !== "spot") { openEntry("period", d); return; }
-    put({ ...(ex || { id: uid(), kind: "entry", type: "period", date: d }), val: { flow: "normaal" }, time: ex ? ex.time : nowHM(), note: ex ? ex.note || "" : "" });
-    toast("Menstruatie geregistreerd op " + fmtShort(d) + ". Registreer elke dag dat je bloedt.");
+    put({ ...(ex || { id: uid(), kind: "entry", type: "period", date: d }), val: { flow: "normaal", open: true }, time: ex ? ex.time : nowHM(), note: ex ? ex.note || "" : "" });
+    toast("Menstruatie gestart op " + fmtShort(d) + ". Tik op “Menstruatie gestopt” als ze voorbij is.");
     render();
+  }
+  function stopPeriodForm() {
+    const cy = cycle(), t = todayStr(); if (!cy.last) return;
+    const st = cy.last.start;
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Menstruatie gestopt</h2><button class="icon-btn" data-close aria-label="Sluiten">×</button></div>
+      <p class="explain">Je menstruatie begon op <b>${esc(fmtDate(st))}</b>. Wat was de laatste dag dat je bloedde? DayAura vult de dagen ertussen voor je in.</p>
+      <form id="stopForm" class="stack"><div class="chips">${[0, 1, 2].map(n => { const d = addDays(t, -n); return d >= st ? `<button type="button" class="btn small${n === 0 ? " soft" : ""}" data-stopday="${d}">${n === 0 ? "Vandaag" : n === 1 ? "Gisteren" : "Eergisteren"}</button>` : ""; }).join("")}</div>
+        <label class="field"><span>Laatste dag</span><input class="input" type="date" name="end" value="${t}" min="${st}" max="${t}" required></label>
+        <p class="form-error" id="stopErr" hidden></p>
+        <div class="form-actions"><div class="right"><button type="button" class="btn ghost" data-close>Annuleren</button><button class="btn primary">Bewaren</button></div></div></form>`, { kind: "stop" });
+  }
+  function stopPeriod(end) {
+    const cy = cycle(), st = cy.last && cy.last.start; if (!st) return;
+    if (!isDate(end) || end < st || end > todayStr()) { const e = $("#stopErr"); if (e) { e.textContent = "Kies een dag tussen " + fmtShort(st) + " en vandaag."; e.hidden = false; } return; }
+    const se = findOne(st, "period");
+    for (let d = st; d <= end; d = addDays(d, 1)) { if (!findOne(d, "period")) put({ id: uid(), kind: "entry", type: "period", date: d, time: "", note: "", val: { flow: (se && se.val.flow) || "normaal" } }); }
+    // Days registered after the chosen last day (from the automatic run) are not removed; only open days were virtual.
+    if (se) { const v = { ...se.val, closed: true }; delete v.open; put({ ...se, val: v }); }
+    const n = diffDays(st, end) + 1;
+    toast("Menstruatie bewaard: " + n + (n === 1 ? " dag" : " dagen") + " (" + fmtShort(st) + " – " + fmtShort(end) + ")");
+    closeSheet();
   }
   function pastPeriodForm() {
     openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Menstruatie registreren</h2><button class="icon-btn" data-close aria-label="Sluiten">×</button></div>
@@ -2123,6 +2153,8 @@ a.link { color: var(--rose); font-weight: 500; }
       render(); return;
     }
     if ("startPeriod" in ds) { startPeriod(todayStr()); return; }
+    if ("stopPeriod" in ds) { stopPeriodForm(); return; }
+    if (ds.stopday) { stopPeriod(ds.stopday); return; }
     if ("pastPeriod" in ds) { pastPeriodForm(); return; }
     if (ds.dose) { toggleDose(ds.dose, ds.slot, ds.date); return; }
     if (ds.prn) { const m = data.items[ds.prn]; put({ id: uid(), kind: "entry", type: "med", date: ds.date, time: ds.date === todayStr() ? nowHM() : "", val: { medId: m.id, name: m.name, dose: m.dose || "" }, note: "" }); toast(m.name + " geregistreerd"); if (sheetMode && sheetMode.kind === "day") openDay(sheetMode.date); else render(); return; }
@@ -2172,6 +2204,7 @@ a.link { color: var(--rose); font-weight: 500; }
       const id = f.dataset.id;
       put({ ...(id ? data.items[id] : { id: "t_" + uid(), kind: "type" }), name, emoji: String(fd.get("emoji") || "").trim() || "✳️", input: fd.get("input") || "check", unit: String(fd.get("unit") || "").trim(), color: fd.get("color") || PALETTE[5], many: !!fd.get("many"), quick: !!fd.get("quick") });
       toast("Bewaard"); closeSheet();
+    } else if (f.id === "stopForm") { stopPeriod(new FormData(f).get("end"));
     } else if (f.id === "pastForm") {
       const fd = new FormData(f), from = fd.get("from"), to = fd.get("to") || from, flow = fd.get("flow") || "normaal";
       const err = m => { const e = $("#pastErr"); e.textContent = m; e.hidden = false; };
