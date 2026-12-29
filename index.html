@@ -410,6 +410,15 @@ a.link { color: var(--rose); font-weight: 500; }
 .cal-filter .cvchip { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .cal-filter .cvchip.dragging { opacity: .85; box-shadow: var(--shadow); transform: scale(1.06); cursor: grabbing; border-color: var(--rose); }
 @media (pointer: fine) { .cal-filter .cvchip { cursor: grab; } }
+.jphotos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.jph { position: relative; width: 84px; height: 84px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--surface-2); padding: 0; flex: 0 0 auto; }
+.jph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jph .ph-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: var(--muted); text-align: center; padding: 4px; }
+.jph-add { width: 84px; height: 84px; border-radius: 12px; border: 1.5px dashed var(--faint); background: transparent; color: var(--muted); font-size: 12px; display: grid; place-items: center; gap: 2px; padding: 6px; }
+.jph-add:hover { border-color: var(--rose); color: var(--ink); }
+.jph-add b { font-size: 22px; font-weight: 400; line-height: 1; }
+#jForm.drop { outline: 2px dashed var(--rose); outline-offset: 6px; border-radius: 12px; }
+.photo-view { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 12px; }
 .hbars { display: grid; gap: 10px; }
 .hbar { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 14px; }
 .hbar .tr { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
@@ -505,7 +514,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.1.2";
+  const APP_VERSION = "2.2";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -582,6 +591,7 @@ a.link { color: var(--rose); font-weight: 500; }
   }
   function remove(id) {
     if (!data.items[id]) return;
+    const ph = data.items[id].val && data.items[id].val.photos; if (ph && ph.length && typeof forgetPhotos === "function") forgetPhotos(ph);
     delete data.items[id]; data.tomb[id] = new Date().toISOString();
     persist(); changed();
   }
@@ -615,6 +625,124 @@ a.link { color: var(--rose); font-weight: 500; }
     return { upload, changed: chg, doc: doc() };
   }
 
+  /* ---------- Photos in the journal ----------
+     Photos are kept on this device in IndexedDB (localStorage is far too small). The journal entry only holds
+     their ids. With Drive sync on, each photo also goes to your Drive's hidden app folder as its own file, so
+     another device can fetch it when it shows the entry. */
+  const PHOTO_DB = "dayaura-photos", POUT_KEY = "dayaura-photo-out-v1", PTRASH_KEY = "dayaura-photo-trash-v1";
+  let photoDbP = null;
+  const photoDb = () => photoDbP || (photoDbP = new Promise((res, rej) => {
+    const r = indexedDB.open(PHOTO_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("photos", { keyPath: "id" });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const idb = (mode, fn) => photoDb().then(db => new Promise((res, rej) => { const tx = db.transaction("photos", mode), st = tx.objectStore("photos"); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); }));
+  const photoPut = rec => idb("readwrite", st => st.put(rec));
+  const photoGet = id => idb("readonly", st => st.get(id));
+  const photoDel = id => idb("readwrite", st => st.delete(id));
+  const photoUrls = {}, photoLoads = {};
+  // Screenshots stay readable: at most 1440 px wide (tall chat screenshots keep their length), saved as JPEG.
+  async function compressImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Deze afbeelding kan ik niet openen.")); i.src = url; });
+      const w = img.naturalWidth, h = img.naturalHeight, sc = Math.min(1, 1440 / w, 8000 / h);
+      const cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+      const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cw, ch); ctx.drawImage(img, 0, 0, cw, ch);
+      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.86));
+      return { blob: blob && blob.size < file.size ? blob : file, w: cw, h: ch };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  // Adds photos to the journal piece of a day (creating the piece if needed); they are saved right away.
+  async function addPhotos(files, d) {
+    files = [...files].filter(f => f && /^image\//.test(f.type));
+    if (!files.length) return;
+    toast(files.length === 1 ? "Foto toevoegen…" : files.length + " foto's toevoegen…");
+    const metas = [];
+    for (const f of files) {
+      try { const { blob, w, h } = await compressImage(f); const id = "ph_" + uid(); await photoPut({ id, blob, w, h, created: Date.now() }); metas.push({ id, w, h }); }
+      catch (e) { toast(String(e.message || e)); }
+    }
+    if (!metas.length) return;
+    const ex = findOne(d, "journal");
+    const obj = ex ? { ...ex } : { id: uid(), kind: "entry", type: "journal", date: d, note: "", time: d === todayStr() ? nowHM() : "" };
+    obj.val = { ...(obj.val || {}), photos: [...((obj.val && obj.val.photos) || []), ...metas] };
+    put(obj);
+    lsSet(POUT_KEY, [...new Set([...(lsGet(POUT_KEY, []) || []), ...metas.map(m => m.id)])]);
+    toast(metas.length === 1 ? "Foto bewaard bij " + fmtDate(d) : metas.length + " foto's bewaard bij " + fmtDate(d));
+    if (driveOn() && tokenOk()) scheduleSync();
+    render();
+  }
+  function forgetPhotos(metas) {
+    const trash = lsGet(PTRASH_KEY, []) || [];
+    (metas || []).forEach(m => { photoDel(m.id).catch(() => {}); if (photoUrls[m.id]) { URL.revokeObjectURL(photoUrls[m.id]); delete photoUrls[m.id]; } if (m.fid) trash.push(m.fid); });
+    lsSet(PTRASH_KEY, trash);
+    lsSet(POUT_KEY, (lsGet(POUT_KEY, []) || []).filter(id => !(metas || []).some(m => m.id === id)));
+  }
+  function removePhoto(entryId, photoId) {
+    const e = data.items[entryId]; if (!e) return;
+    const ps = (e.val && e.val.photos) || [], m = ps.find(x => x.id === photoId);
+    forgetPhotos(m ? [m] : []);
+    const rest = ps.filter(x => x.id !== photoId);
+    if (!rest.length && !(e.note || "").trim()) remove(e.id);
+    else put({ ...e, val: { ...e.val, photos: rest } });
+  }
+  async function apiBlob(url) {
+    const r = await fetch(url, { headers: { Authorization: "Bearer " + cloud.token } });
+    if (!r.ok) { const e = new Error("Google gaf fout " + r.status); e.status = r.status; throw e; }
+    return r.blob();
+  }
+  // Called during a sync: send new photos to Drive, delete removed ones there.
+  async function syncPhotos() {
+    for (const id of [...(lsGet(POUT_KEY, []) || [])]) {
+      const e = all("entry").find(x => x.type === "journal" && ((x.val && x.val.photos) || []).some(m => m.id === id));
+      const m = e && e.val.photos.find(x => x.id === id), rec = m && !m.fid ? await photoGet(id) : null;
+      if (rec) {
+        const b = "dayaura" + Date.now();
+        const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: id + ".jpg", parents: ["appDataFolder"] })}\r\n--${b}\r\nContent-Type: ${rec.blob.type || "image/jpeg"}\r\n\r\n`, rec.blob, `\r\n--${b}--`]);
+        const res = await api(`${GAPI}/upload/drive/v3/files?uploadType=multipart&fields=id`, { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body });
+        const cur = data.items[e.id];
+        if (cur) put({ ...cur, val: { ...cur.val, photos: cur.val.photos.map(x => x.id === id ? { ...x, fid: res.id } : x) } });
+      }
+      lsSet(POUT_KEY, (lsGet(POUT_KEY, []) || []).filter(x => x !== id));
+    }
+    for (const fid of [...(lsGet(PTRASH_KEY, []) || [])]) {
+      try { await api(`${GAPI}/drive/v3/files/${fid}`, { method: "DELETE" }); } catch (e) { if (e.status !== 404) continue; }
+      lsSet(PTRASH_KEY, (lsGet(PTRASH_KEY, []) || []).filter(x => x !== fid));
+    }
+  }
+  // Fills every <img data-pid> below root: from this device, or from Drive when it was added elsewhere.
+  function hydratePhotos(root) {
+    (root || document).querySelectorAll("img[data-pid]").forEach(async img => {
+      const id = img.dataset.pid, fid = img.dataset.fid, wait = img.parentElement.querySelector(".ph-wait");
+      const show = () => { img.src = photoUrls[id]; img.hidden = false; if (wait) wait.remove(); };
+      if (photoUrls[id]) return show();
+      let rec = await photoGet(id).catch(() => null);
+      if (!rec && fid && driveOn() && tokenOk()) {
+        // One download per photo, also when several places on screen ask for it at once.
+        photoLoads[id] = photoLoads[id] || apiBlob(`${GAPI}/drive/v3/files/${fid}?alt=media`).then(async blob => { const r = { id, blob, created: Date.now() }; await photoPut(r); return r; }).finally(() => setTimeout(() => delete photoLoads[id], 1000));
+        try { rec = await photoLoads[id]; } catch (e) { if (wait) wait.textContent = "Kon foto niet ophalen"; return; }
+      }
+      if (!rec) { if (wait) wait.textContent = fid && driveOn() ? "Synchroniseer om te tonen" : "Foto staat op een ander toestel"; return; }
+      if (!photoUrls[id]) photoUrls[id] = URL.createObjectURL(rec.blob); show();
+    });
+  }
+  const photoThumbs = (e, add) => {
+    const ps = (e && e.val && e.val.photos) || [];
+    if (!ps.length && !add) return "";
+    return `<div class="jphotos">${ps.map(m => `<button type="button" class="jph" data-photo="${esc(m.id)}" data-entry="${esc(e.id)}" aria-label="Foto bekijken"><img data-pid="${esc(m.id)}"${m.fid ? ` data-fid="${esc(m.fid)}"` : ""} alt="" hidden><span class="ph-wait">…</span></button>`).join("")}${add ? `<label class="jph-add" title="Foto of schermafbeelding toevoegen"><input type="file" id="jPhotoInp" accept="image/*" multiple hidden><b>+</b>Foto</label>` : ""}</div>`;
+  };
+  function openPhoto(entryId, photoId) {
+    const e = data.items[entryId]; if (!e) return;
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${esc(fmtDate(e.date))}</h2><div class="nav"><button class="icon-btn" data-close aria-label="Sluiten">×</button></div></div>
+      <img class="photo-view" data-pid="${esc(photoId)}" alt="Foto bij je dagboek" hidden><p class="explain ph-wait" style="text-align:center">Foto laden…</p>
+      <div class="form-actions" style="margin-top:14px"><button type="button" class="btn danger small" data-photo-del="${esc(photoId)}" data-entry="${esc(entryId)}">Foto verwijderen</button><div class="right"><button type="button" class="btn small" data-photo-open="${esc(photoId)}">Volledig openen</button><button type="button" class="btn ghost" data-close>Sluiten</button></div></div>`, { kind: "photo" });
+    const img = sheetBody.querySelector("img[data-pid]"), m = ((e.val && e.val.photos) || []).find(x => x.id === photoId);
+    if (m && m.fid) img.dataset.fid = m.fid;
+    hydratePhotos(sheetBody);
+  }
+
   /* ---------- Types (built-in + your own) ---------- */
   const customTypes = () => all("type").sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   function typeInfo(t) {
@@ -644,7 +772,7 @@ a.link { color: var(--rose); font-weight: 500; }
       case "med": return [v.name, v.dose].filter(Boolean).join(" · ");
       case "temp": return v.value ? String(v.value).replace(".", ",") + " °C" : "";
       case "weight": return v.value ? kg(v.value) : "";
-      case "journal": return "";
+      case "journal": { const n = ((v.photos) || []).length; return n ? "📷 " + n + (n === 1 ? " foto" : " foto's") : ""; }
       case "sport": return [v.kind, durTxt(v.min), v.km ? String(v.km).replace(".", ",") + " km" : "", (INTENS.find(i => i[0] === v.int) || [0, ""])[1].toLowerCase()].filter(Boolean).join(" · ");
       case "partnerSolo": return (WHO.find(w => w[0] === whoOf(v)) || [0, ""])[1];
       default: {
@@ -875,7 +1003,7 @@ a.link { color: var(--rose); font-weight: 500; }
       await getToken(interactive);
       if (!cloud.st.email) { const u = await api(GAPI + "/oauth2/v3/userinfo"); cloud.st.email = u.email || ""; }
       cloud.st.connected = true;
-      if (driveOn()) { await driveSync(); cloud.st.lastSync = Date.now(); if (cloud.seq === startSeq) cloud.st.dirty = false; }
+      if (driveOn()) { await driveSync(); try { await syncPhotos(); if (cloud.st.dirty) await driveSync(); } catch (e) { console.warn("foto's", e); } cloud.st.lastSync = Date.now(); if (cloud.seq === startSeq) cloud.st.dirty = false; }
       if (calOn()) {
         try { await calFetch(month || state.month); }
         catch (e) { cloud.calErr = e.status === 403 ? "Google Agenda gaf geen toegang. Is de Calendar API aangezet en gaf je toestemming voor je agenda?" : String(e.message || e); throw e; }
@@ -1296,7 +1424,7 @@ a.link { color: var(--rose); font-weight: 500; }
       }
       case "weight": { const n = num(fd.get("value")); if (n == null || !(n >= 20 && n <= 400)) return err("Geef je gewicht in kg, bv. 64,5."); val = { value: Math.round(n * 10) / 10 }; break; }
       case "temp": { const n = num(fd.get("value")); if (n == null || !(n > 30 && n < 45)) return err("Geef een temperatuur zoals 36,5."); val = { value: n }; break; }
-      case "journal": if (!String(fd.get("note") || "").trim()) return err("Schrijf iets."); break;
+      case "journal": { const prev = id ? data.items[id] : findOne(d, "journal"); const ph = prev && prev.val && prev.val.photos; if (!String(fd.get("note") || "").trim() && !(ph && ph.length)) return err("Schrijf iets."); if (ph) val = { photos: ph }; break; }
       case "sport": {
         const other = String(fd.get("kindOther") || "").trim();
         const kind = other || fd.get("kind") || "";
@@ -1711,13 +1839,14 @@ a.link { color: var(--rose); font-weight: 500; }
     list.forEach(e => {
       const mk = e.date.slice(0, 7);
       if (mk !== cur) { cur = mk; const d = parseD(mk + "-01"); out += `<h3 class="jr-month">${MONTHS[d.getMonth()]} ${d.getFullYear()}</h3>`; }
-      out += `<button class="jr-entry${(e.note || "").length > 600 && !q ? " clip" : ""}" data-edit-entry="${e.id}"><div class="hd"><b>${esc(fmtDate(e.date).replace(/^./, c => c.toUpperCase()))}</b>${e.date.slice(0, 4) !== todayStr().slice(0, 4) ? `<span class="muted">${e.date.slice(0, 4)}</span>` : ""}${journalCtx(e.date)}</div><div class="tx">${mark(e.note || "")}</div></button>`;
+      out += `<div class="jr-entry${(e.note || "").length > 600 && !q ? " clip" : ""}" data-edit-entry="${e.id}" role="button" tabindex="0"><div class="hd"><b>${esc(fmtDate(e.date).replace(/^./, c => c.toUpperCase()))}</b>${e.date.slice(0, 4) !== todayStr().slice(0, 4) ? `<span class="muted">${e.date.slice(0, 4)}</span>` : ""}${journalCtx(e.date)}</div>${e.note ? `<div class="tx">${mark(e.note || "")}</div>` : ""}${photoThumbs(e)}</div>`;
     });
     return `<p class="explain">${list.length} ${list.length === 1 ? "stukje" : "stukjes"}${q ? " gevonden" : ""}. Tik op een stukje om het aan te passen.</p>` + out;
   }
   function renderJournal() {
     const t = todayStr(), d = isDate(state.jDate) && state.jDate <= t ? state.jDate : t;
     const ex = findOne(d, "journal");
+    setTimeout(() => hydratePhotos(viewEl), 0);
     // Text you typed but did not save yet stays, also when the screen is redrawn or you pick another day.
     const draft = state.jDraft && state.jDraft.d === d ? state.jDraft : null;
     const text = draft ? draft.text : (ex ? ex.note || "" : "");
@@ -1727,6 +1856,7 @@ a.link { color: var(--rose); font-weight: 500; }
       <div class="grid"><div class="col span-8">
         <div class="card"><div class="card-head"><h2>${ex ? "Aanvullen" : "Schrijven"}</h2><input class="input" type="date" id="jDate" value="${d}" max="${t}" aria-label="Dag" style="width:auto;min-height:38px;padding:6px 10px"></div>
           <form id="jForm" class="stack"><textarea class="input" name="note" id="jText" rows="6" placeholder="Hoe was je dag? Wat wil je onthouden?" aria-label="Dagboektekst">${esc(text)}</textarea>
+            <div>${photoThumbs(ex || { id: "", val: {} }, true)}<p class="note-small" style="margin-top:8px">Foto's en schermafbeeldingen worden meteen bewaard bij deze dag.${matchMedia("(pointer: fine)").matches ? " Je kunt ook een printscreen plakken met Ctrl+V of een afbeelding hierheen slepen." : ""}</p></div>
             <div class="form-actions"><span class="muted" style="font-size:13px" id="jHint">${draft && draft.note ? esc(draft.note) : draft ? "Nog niet bewaard · " + esc(fmtDate(d)) : ex ? "Er staat al een stukje voor " + esc(fmtDate(d)) + "; je past het aan." : esc(fmtDate(d).replace(/^./, c => c.toUpperCase()))}</span><div class="right"><button class="btn primary">Bewaren</button></div></div></form></div>
         <div class="card"><div class="card-head"><h2>Je dagboek</h2></div>
           <input class="input" type="search" id="jSearch" placeholder="Zoeken in je dagboek…" value="${esc(state.jq || "")}" aria-label="Zoeken" style="margin-bottom:16px">
@@ -2086,7 +2216,7 @@ a.link { color: var(--rose); font-weight: 500; }
 
   /* ---------- Events ---------- */
   document.addEventListener("click", ev => {
-    const el = ev.target.closest("button, a, [data-close], .mcell[data-day]"); if (!el) return;
+    const el = ev.target.closest("button, a, [data-close], .mcell[data-day], .jr-entry[data-edit-entry]"); if (!el) return;
     const ds = el.dataset;
     if ("close" in ds && el.closest("#sheet")) { closeSheet(); return; }
     if ("cloudSync" in ds) { cloudSync(true); return; }
@@ -2112,6 +2242,12 @@ a.link { color: var(--rose); font-weight: 500; }
     if ("wall" in ds) { state.wAll = !state.wAll; render(); return; }
     if (ds.sxmonth) { const [y, m] = (state.sxMonth || todayStr().slice(0, 7)).split("-").map(Number); state.sxMonth = ymd(new Date(y, m - 1 + +ds.sxmonth, 1)).slice(0, 7); render(); return; }
     if ("themePick" in ds) { lsSet("dayaura-theme", ds.themePick); applyTheme(); render(); return; }
+    if (ds.photo) { openPhoto(ds.entry, ds.photo); return; }
+    if (ds.photoOpen) { const u = photoUrls[ds.photoOpen]; if (u) window.open(u, "_blank", "noopener"); return; }
+    if (ds.photoDel) {
+      if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
+      removePhoto(ds.entry, ds.photoDel); toast("Foto verwijderd"); closeSheet(); return;
+    }
     if (ds.calview) {
       const h = new Set(calView().hidden); if (h.has(ds.calview)) h.delete(ds.calview); else h.add(ds.calview);
       saveCalView({ hidden: [...h] }); render(); return;
@@ -2183,7 +2319,7 @@ a.link { color: var(--rose); font-weight: 500; }
       const txt = String(new FormData(f).get("note") || "").trim(), t0 = todayStr();
       const d = isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0, ex = findOne(d, "journal");
       // An empty box never deletes a piece; deleting goes via the piece itself in the list.
-      if (!txt) { toast(ex ? "Het vak is leeg. Een stukje verwijder je via de lijst hieronder." : "Schrijf eerst iets."); return; }
+      if (!txt) { toast(ex && ex.val && (ex.val.photos || []).length ? "Je foto's zijn al bewaard. Schrijf iets om tekst toe te voegen." : ex ? "Het vak is leeg. Een stukje verwijder je via de lijst hieronder." : "Schrijf eerst iets."); return; }
       put({ ...(ex || { id: uid(), kind: "entry", type: "journal", date: d, val: {}, time: d === t0 ? nowHM() : "" }), note: txt });
       state.jDraft = null; lsSet(JDRAFT_KEY, null); state.jDate = t0;
       toast("Bewaard bij " + fmtDate(d)); render(); return;
@@ -2237,7 +2373,18 @@ a.link { color: var(--rose); font-weight: 500; }
     if (e.target.id === "jSearch") { state.jq = e.target.value; const l = $("#jList"); if (l) l.innerHTML = journalList(); }
   });
   document.addEventListener("change", e => {
+    if (e.target.id === "jPhotoInp") { const t0 = todayStr(), d = isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0; addPhotos(e.target.files, d); e.target.value = ""; return; }
     if (e.target.id === "jDate" && isDate(e.target.value)) { setJDate(e.target.value); const ta = $("#jText"); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return; } if (e.target.id === "medDateInp" && isDate(e.target.value)) { state.medDate = e.target.value; render(); } });
+  const jDay = () => { const t0 = todayStr(); return isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0; };
+  document.addEventListener("paste", e => {
+    if (state.view !== "dagboek" || !sheetEl.hidden) return;
+    const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type));
+    if (files.length) { e.preventDefault(); addPhotos(files, jDay()); }
+  });
+  document.addEventListener("dragover", e => { const f = e.target.closest && e.target.closest("#jForm"); if (f && e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); f.classList.add("drop"); } });
+  document.addEventListener("dragleave", e => { const f = e.target.closest && e.target.closest("#jForm"); if (f && !f.contains(e.relatedTarget)) f.classList.remove("drop"); });
+  document.addEventListener("drop", e => { const f = e.target.closest && e.target.closest("#jForm"); if (f) { e.preventDefault(); f.classList.remove("drop"); addPhotos(e.dataTransfer.files, jDay()); } });
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("jr-entry")) { e.preventDefault(); openEntry(null, null, e.target.dataset.editEntry); } });
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("mcell")) { e.preventDefault(); openDay(e.target.dataset.day); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheetEl.hidden) closeSheet(); });
   window.addEventListener("hashchange", route);
