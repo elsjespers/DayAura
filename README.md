@@ -15,6 +15,7 @@ Je eigen kalender, in de stijl van TimeAura en FinAura: één bestand (`index.ht
 - **Medicatie**: medicijnen met tijdstippen (dagelijks of om de x dagen), "als nodig"-medicatie, therapietrouw over 30 dagen, geschiedenis.
 - **Registraties**: menstruatie (spotting/licht/normaal/hevig), symptomen, stemming, seks (bescherming, waar, extra), masturbatie (ikzelf of partner), medicatie, temperatuur, dagboek, plus **eigen registraties** (afvinken, getal met eenheid, schaal 1–5, tekst).
 - **Op de gsm**: onderaan Vandaag, Kalender, Gewicht, Seks en **Meer** (Medicatie, Cyclus, Dagboek, Sport, Instellingen).
+- **Exporteren als PDF** (Instellingen): per onderdeel of alles samen, voor een gekozen periode, als net opgemaakt overzicht via het afdrukvenster (Opslaan als PDF).
 - **Instellingen**: Google-koppeling (agenda kiezen, Drive-sync), standaard cycluswaarden, snelknoppen, pincode, licht/donker, back-up (JSON) en CSV-export.
 
 ### Hoe de voorspelling werkt

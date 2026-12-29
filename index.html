@@ -426,6 +426,44 @@ a.link { color: var(--rose); font-weight: 500; }
 .hbar b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hbar b small { color: var(--muted); font-weight: 400; }
 
+/* Printable reports (Instellingen → Exporteren als PDF) */
+#printRoot { display: none; }
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  html, body { background: #fff !important; }
+  body { padding: 0 !important; }
+  body > *:not(#printRoot) { display: none !important; }
+  #printRoot { display: block !important; }
+}
+.rep { font-family: var(--f-body); color: #2A1E24; font-size: 10.5pt; line-height: 1.45; background: #fff; }
+.rep h1 { font-family: var(--f-display); font-weight: 400; font-size: 24pt; margin: 0; }
+.rep h1 em { color: #B95F7E; }
+.rep .meta { color: #6E5C64; font-size: 9.5pt; margin: 2px 0 18px; }
+.rep section { break-before: page; }
+.rep section:first-of-type { break-before: auto; }
+.rep h2 { font-family: var(--f-display); font-weight: 400; font-size: 17pt; margin: 0 0 4px; color: #2A1E24; border-bottom: 2px solid #F1E2DD; padding-bottom: 4px; }
+.rep h3 { font-size: 11pt; margin: 16px 0 6px; color: #2A1E24; break-after: avoid; }
+.rep h2, .rep .sum { break-after: avoid; }
+.rep .sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.rep .sum div { border: 1px solid #EADBD6; border-radius: 8px; padding: 8px 10px; break-inside: avoid; }
+.rep .sum small { display: block; color: #6E5C64; font-size: 8.5pt; }
+.rep .sum b { font-family: var(--f-display); font-weight: 400; font-size: 15pt; }
+.rep table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 6px 0 10px; }
+.rep th { text-align: left; font-weight: 600; color: #6E5C64; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1.5px solid #D9C6C0; padding: 5px 6px; }
+.rep td { border-bottom: 1px solid #F1E2DD; padding: 5px 6px; vertical-align: top; }
+.rep tr { break-inside: avoid; }
+.rep td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rep .muted { color: #6E5C64; }
+.rep .empty { color: #6E5C64; font-style: italic; }
+.rep .jr { break-inside: avoid-page; border-bottom: 1px solid #F1E2DD; padding: 10px 0; }
+.rep .jr .d { font-weight: 600; }
+.rep .jr .ctx { color: #6E5C64; font-size: 9pt; }
+.rep .jr .tx { white-space: pre-wrap; margin-top: 4px; }
+.rep .jr img { max-width: 48%; max-height: 120mm; margin: 6px 6px 0 0; border: 1px solid #EADBD6; border-radius: 6px; vertical-align: top; }
+.rep svg text { font-family: var(--f-body); }
+.rep .foot { margin-top: 18px; color: #9A8890; font-size: 8pt; }
+.exp-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* Lock screen */
 .lock { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; place-items: center; padding: 24px; }
 .lock .box { width: min(320px, 100%); text-align: center; display: grid; gap: 14px; justify-items: center; }
@@ -510,11 +548,12 @@ a.link { color: var(--rose); font-weight: 500; }
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="syncPill" class="sync-pill" hidden role="status"></div>
 <div id="lock" class="lock" hidden></div>
+<div id="printRoot" aria-hidden="true"></div>
 
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.2.1";
+  const APP_VERSION = "2.3";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -2139,6 +2178,15 @@ a.link { color: var(--rose); font-weight: 500; }
             <p class="explain" style="margin:0">Een pincode houdt nieuwsgierige blikken weg op dit toestel. Ze beveiligt niet tegen iemand met technische toegang tot je toestel.</p>
             <div class="actions" style="margin:0">${pin ? `<button class="btn small" id="pinOff">Pincode uitzetten</button>` : `<button class="btn small" id="pinOn">Pincode instellen</button>`}</div>
           </div></div>
+        <div class="card"><div class="card-head"><h2>Exporteren als PDF</h2></div>
+          <p class="explain">Maak een net opgemaakt overzicht, per onderdeel of alles samen. In het venster dat opent kies je <b>Opslaan als PDF</b> (of op je gsm: deel → <b>Opslaan in Bestanden</b>).</p>
+          <form id="expForm" class="stack">
+            <div class="exp-tabs">${EXP_TABS.map(([k, n], i) => `<label class="chip"><input type="checkbox" name="tab" value="${k}"${i === 0 ? " checked" : ""}><span>${n}</span></label>`).join("")}</div>
+            <div class="form-grid"><label class="field"><span>Periode</span><select class="input" name="range" id="expRange">${[["1m", "Laatste maand"], ["3m", "Laatste 3 maanden"], ["6m", "Laatste 6 maanden"], ["1j", "Laatste jaar"], ["alles", "Alles"], ["eigen", "Kies zelf…"]].map(([v, l]) => `<option value="${v}"${v === "3m" ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+              <label class="field exp-own" hidden><span>Van</span><input class="input" type="date" name="from"></label><label class="field exp-own" hidden><span>Tot en met</span><input class="input" type="date" name="to" value="${todayStr()}"></label></div>
+            <label class="check-row"><input type="checkbox" name="photos" checked> Foto's uit het dagboek meenemen</label>
+            <div class="form-actions"><div class="right"><button class="btn primary small">PDF maken</button></div></div>
+          </form></div>
         <div class="card"><div class="card-head"><h2>Back-up</h2></div>
           <p class="explain">Download al je registraties als bestand, of zet een back-up terug. Terugzetten voegt samen met wat er al staat.</p>
           <div class="actions" style="margin:0"><button class="btn small" id="exportBtn">Back-up downloaden</button><label class="btn small"><input type="file" id="importFile" accept="application/json,.json" hidden>Back-up terugzetten</label><button class="btn small" id="csvBtn">Registraties als CSV</button></div>
@@ -2176,6 +2224,104 @@ a.link { color: var(--rose); font-weight: 500; }
         mergeRemote(doc); reindex(); changed(); toast("Back-up teruggezet"); render();
       } catch (x) { toast("Dit is geen DayAura-back-up."); }
     };
+  }
+  /* ---------- Printable reports ---------- */
+  const EXP_TABS = [["gewicht", "⚖️ Gewicht"], ["seks", "❤️ Seks"], ["medicatie", "💊 Medicatie"], ["cyclus", "🩸 Cyclus"], ["dagboek", "📝 Dagboek"], ["sport", "🏃‍♀️ Sport"]];
+  const dayNm = d => DAYS[parseD(d).getDay()];
+  const dShort = d => DAYS[parseD(d).getDay()].slice(0, 2) + " " + parseD(d).getDate() + " " + MONTHS[parseD(d).getMonth()].slice(0, 3) + " " + d.slice(0, 4);
+  const kgN = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
+  const tbl = (head, rows) => rows.length ? `<table><thead><tr>${head.map(h => `<th${h[1] ? ' style="text-align:right"' : ""}>${esc(h[0])}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${head[i] && head[i][1] ? ' class="n"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="empty">Niets geregistreerd in deze periode.</p>`;
+  const sumBox = items => `<div class="sum">${items.map(([l, v, x]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b>${x ? `<small>${esc(x)}</small>` : ""}</div>`).join("")}</div>`;
+  const inRange = (e, from, to) => e.date >= from && e.date <= to;
+  function repWeight(from, to) {
+    const list = weights().filter(e => inRange(e, from, to)), vals = list.map(e => +e.val.value), c = cfg();
+    let svg = "";
+    if (list.length >= 2) {
+      const W = 680, H = 200, L = 40, T = 10, B = 24, lo = Math.floor(Math.min(...vals) - .5), hi = Math.ceil(Math.max(...vals) + .5), days = Math.max(1, diffDays(list[0].date, list[list.length - 1].date));
+      const x = d => L + diffDays(list[0].date, d) / days * (W - L - 10), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+      let g = ""; const st = Math.max(1, Math.round((hi - lo) / 4));
+      for (let v = lo; v <= hi; v += st) g += `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#F1E2DD"/><text x="${L - 6}" y="${y(v) + 3}" font-size="9" fill="#6E5C64" text-anchor="end">${v}</text>`;
+      g += `<text x="${L}" y="${H - 6}" font-size="9" fill="#6E5C64">${esc(fmtShort(list[0].date))}</text><text x="${W - 10}" y="${H - 6}" font-size="9" fill="#6E5C64" text-anchor="end">${esc(fmtShort(list[list.length - 1].date))}</text>`;
+      if (c.weightGoal && c.weightGoal >= lo && c.weightGoal <= hi) g += `<line x1="${L}" x2="${W - 10}" y1="${y(c.weightGoal)}" y2="${y(c.weightGoal)}" stroke="#6E5C64" stroke-dasharray="4 4"/>`;
+      svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}<polyline fill="none" stroke="#B95F7E" stroke-width="2" points="${list.map(e => x(e.date).toFixed(1) + "," + y(+e.val.value).toFixed(1)).join(" ")}"/>${list.length <= 80 ? list.map(e => `<circle cx="${x(e.date).toFixed(1)}" cy="${y(+e.val.value).toFixed(1)}" r="2.5" fill="#B95F7E"/>`).join("") : ""}</svg>`;
+    }
+    const rows = list.slice().reverse().map((e, i, a) => { const prev = a[i + 1]; return [esc(dShort(e.date)), kgN(e.val.value) + " kg", prev ? esc(deltaTxt(e.val.value - prev.val.value)) : "", esc(e.note || "")]; });
+    return `<h2>⚖️ Gewicht</h2>${list.length ? sumBox([["Eerste meting", kgN(vals[0]) + " kg", fmtShort(list[0].date)], ["Laatste meting", kgN(vals[vals.length - 1]) + " kg", fmtShort(list[list.length - 1].date)], ["Verschil", deltaTxt(vals[vals.length - 1] - vals[0]), list.length + " metingen"], ["Laagste / hoogste", kgN(Math.min(...vals)) + " / " + kgN(Math.max(...vals)), c.weightGoal ? "doel " + kgN(c.weightGoal) + " kg" : ""]]) : ""}${svg}
+      <h3>Metingen</h3>${tbl([["Datum"], ["Gewicht", 1], ["Verschil", 1], ["Notitie"]], rows)}`;
+  }
+  function repSex(from, to) {
+    const list = all("entry").filter(e => e.type === "sex" && inRange(e, from, to)).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+    const ms = all("entry").filter(e => e.type === "partnerSolo" && inRange(e, from, to)).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+    const weeks = Math.max(1, (diffDays(from, to) + 1) / 7);
+    const byMonth = {}; list.forEach(e => { const k = e.date.slice(0, 7); byMonth[k] = (byMonth[k] || 0) + 1; });
+    const months = Object.keys(byMonth).sort().reverse().map(k => { const d = parseD(k + "-01"); return [esc(MONTHS[d.getMonth()] + " " + d.getFullYear()), String(byMonth[k])]; });
+    const prot = v => (SEX_PROT.find(p => p[0] === protOf(v.prot)) || [0, ""])[1];
+    return `<h2>❤️ Seks</h2>${sumBox([["Aantal keer", String(list.length), ""], ["Gemiddeld", (list.length / weeks).toFixed(1).replace(".", ",") + "× per week", ""], ["Laatste keer", list[0] ? fmtShort(list[0].date) : "—", ""], ["Masturbatie", String(ms.length) + "×", ms.length ? ms.filter(e => whoOf(e.val) === "ik").length + " ikzelf · " + ms.filter(e => whoOf(e.val) === "partner").length + " partner" : ""]])}
+      ${months.length > 1 ? `<h3>Per maand</h3>${tbl([["Maand"], ["Aantal", 1]], months)}` : ""}
+      <h3>Alle keren</h3>${tbl([["Datum"], ["Tijd"], ["Bescherming"], ["Waar"], ["Extra"], ["Notitie"]], list.map(e => [esc(dShort(e.date)), esc(e.time || ""), esc(prot(e.val)), esc((e.val.places || []).join(", ")), esc((e.val.tags || []).join(", ")), esc(e.note || "")]))}
+      ${ms.length ? `<h3>Masturbatie</h3>${tbl([["Datum"], ["Tijd"], ["Wie"], ["Notitie"]], ms.map(e => [esc(dShort(e.date)), esc(e.time || ""), esc((WHO.find(w => w[0] === whoOf(e.val)) || [0, ""])[1]), esc(e.note || "")]))}` : ""}`;
+  }
+  function repMeds(from, to) {
+    const t = todayStr(), list = all("entry").filter(e => e.type === "med" && inRange(e, from, to)).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+    const meds = all("med").sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    const adh = m => { let due = 0, got = 0; const first = [m.from, m.created].filter(Boolean).sort()[0] || from; for (let d = from > first ? from : first; d <= to && d < t; d = addDays(d, 1)) dosesFor(d).filter(x => x.med.id === m.id).forEach(x => { due++; if (x.entry) got++; }); return due ? got + " van " + due + " (" + Math.round(got / due * 100) + "%)" : ""; };
+    return `<h2>💊 Medicatie</h2>
+      <h3>Je medicijnen</h3>${tbl([["Medicijn"], ["Dosis"], ["Schema"], ["Ingenomen in periode", 1]], meds.map(m => [esc(m.name) + (m.active === false ? ' <span class="muted">(gestopt)</span>' : ""), esc(m.dose || ""), esc((m.times || []).filter(Boolean).length ? m.times.filter(Boolean).join(", ") + (m.every > 1 ? " · om de " + m.every + " dagen" : " · dagelijks") : "als nodig"), esc(adh(m) || String(list.filter(e => e.val.medId === m.id).length) + "×")]))}
+      <h3>Innames</h3>${tbl([["Datum"], ["Tijd"], ["Medicijn"], ["Dosis"], ["Notitie"]], list.map(e => [esc(dShort(e.date)), esc(e.time || ""), esc(e.val.name || ""), esc(e.val.dose || ""), esc(e.note || "")]))}`;
+  }
+  function repCycle(from, to) {
+    const cy = cycle(), ps = cy.periods.filter(p => p.start <= to && p.end >= from).slice().reverse();
+    const counts = {}; all("entry").filter(e => (e.type === "symptom" || e.type === "mood") && inRange(e, from, to)).forEach(e => (e.val.tags || []).forEach(x => { counts[x] = (counts[x] || 0) + 1; }));
+    const temps = all("entry").filter(e => e.type === "temp" && inRange(e, from, to)).sort((a, b) => b.date.localeCompare(a.date));
+    const flows = all("entry").filter(e => e.type === "period" && inRange(e, from, to)).sort((a, b) => b.date.localeCompare(a.date));
+    return `<h2>🩸 Cyclus</h2>${sumBox([["Gemiddelde cyclus", cy.cycleLen + " dagen", cy.learned ? "uit " + cy.learned + " cycli" : "standaardwaarde"], ["Menstruatie duurt", cy.periodLen + " dagen", "gemiddeld"], ["Volgende menstruatie", cy.nextStart ? fmtShort(cy.nextStart) : "—", "verwacht"], ["Menstruaties", String(ps.length), "in deze periode"]])}
+      <h3>Menstruaties</h3>${tbl([["Begin"], ["Einde"], ["Duur", 1], ["Cycluslengte", 1]], ps.map(p => [esc(dShort(p.start)), esc(dShort(p.end)), p.len + " d", p.cycle ? p.cycle + " d" : '<span class="muted">loopt</span>']))}
+      ${cy.preds.length ? `<h3>Verwacht</h3>${tbl([["Volgende menstruatie"], ["Vruchtbare dagen"], ["Eisprong"]], cy.preds.slice(0, 3).map((p, i) => { const f = cy.fert[i + 1]; return [esc(dShort(p.start)), f ? esc(fmtShort(f.from) + " – " + fmtShort(f.to)) : "", f ? esc(fmtShort(f.ov)) : ""]; }))}<p class="muted" style="font-size:9pt">Schatting op basis van je eigen registraties, geen anticonceptie.</p>` : ""}
+      ${Object.keys(counts).length ? `<h3>Symptomen en stemming</h3>${tbl([["Wat"], ["Aantal keer", 1]], Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => [esc(k), String(n)]))}` : ""}
+      ${flows.length ? `<h3>Dagen met bloeding</h3>${tbl([["Datum"], ["Hoeveelheid"], ["Notitie"]], flows.map(e => [esc(dShort(e.date)), esc(describe(e)), esc(e.note || "")]))}` : ""}
+      ${temps.length ? `<h3>Temperatuur</h3>${tbl([["Datum"], ["Temperatuur", 1]], temps.map(e => [esc(dShort(e.date)), esc(describe(e))]))}` : ""}`;
+  }
+  async function repJournal(from, to, withPhotos) {
+    const list = all("entry").filter(e => e.type === "journal" && inRange(e, from, to)).sort((a, b) => a.date.localeCompare(b.date));
+    let out = `<h2>📝 Dagboek</h2><p class="meta">${list.length} ${list.length === 1 ? "stukje" : "stukjes"}</p>`;
+    if (!list.length) return out + `<p class="empty">Niets geschreven in deze periode.</p>`;
+    for (const e of list) {
+      const es = entriesOn(e.date), ctx = [];
+      const mood = es.find(x => x.type === "mood"); if (mood && (mood.val.tags || []).length) ctx.push("stemming: " + mood.val.tags.join(", ").toLowerCase());
+      if (es.some(x => x.type === "period" && x.val.flow !== "spot")) ctx.push("menstruatie");
+      es.filter(x => x.type === "sport").forEach(x => ctx.push((x.val.kind || "sport").toLowerCase()));
+      let imgs = "";
+      if (withPhotos) for (const m of (e.val && e.val.photos) || []) {
+        let rec = await photoGet(m.id).catch(() => null);
+        if (!rec && m.fid && driveOn() && tokenOk()) { try { const blob = await apiBlob(`${GAPI}/drive/v3/files/${m.fid}?alt=media`); rec = { id: m.id, blob }; await photoPut({ ...rec, created: Date.now() }); } catch (x) {} }
+        if (rec) { const u = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(rec.blob); }); imgs += `<img src="${u}" alt="">`; }
+        else imgs += `<p class="muted" style="font-size:9pt">(foto niet beschikbaar op dit toestel)</p>`;
+      }
+      out += `<div class="jr"><div class="d">${esc(fmtDate(e.date).replace(/^./, c => c.toUpperCase()) + " " + e.date.slice(0, 4))}</div>${ctx.length ? `<div class="ctx">${esc(ctx.join(" · "))}</div>` : ""}${e.note ? `<div class="tx">${esc(e.note)}</div>` : ""}${imgs ? `<div>${imgs}</div>` : ""}</div>`;
+    }
+    return out;
+  }
+  function repSport(from, to) {
+    const list = all("entry").filter(e => e.type === "sport" && inRange(e, from, to)).sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+    const mins = list.reduce((x, e) => x + (+e.val.min || 0), 0), km = list.reduce((x, e) => x + (+e.val.km || 0), 0), weeks = Math.max(1, (diffDays(from, to) + 1) / 7);
+    const by = {}; list.forEach(e => { const k = e.val.kind || "Andere"; by[k] = by[k] || { n: 0, m: 0, km: 0 }; by[k].n++; by[k].m += +e.val.min || 0; by[k].km += +e.val.km || 0; });
+    return `<h2>🏃‍♀️ Sport</h2>${sumBox([["Aantal keer", String(list.length), (list.length / weeks).toFixed(1).replace(".", ",") + "× per week"], ["Totale tijd", mins ? durTxt(mins) : "—", mins ? durTxt(Math.round(mins / weeks)) + " per week" : ""], ["Afstand", km ? (Math.round(km * 10) / 10).toString().replace(".", ",") + " km" : "—", ""], ["Laatste keer", list[0] ? fmtShort(list[0].date) : "—", list[0] ? list[0].val.kind : ""]])}
+      <h3>Per soort</h3>${tbl([["Sport"], ["Aantal", 1], ["Tijd", 1], ["Afstand", 1]], Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([k, r]) => [esc(k), String(r.n), esc(durTxt(r.m) || "—"), r.km ? (Math.round(r.km * 10) / 10).toString().replace(".", ",") + " km" : "—"]))}
+      <h3>Alle keren</h3>${tbl([["Datum"], ["Sport"], ["Duur", 1], ["Afstand", 1], ["Intensiteit"], ["Notitie"]], list.map(e => [esc(dShort(e.date)), esc(e.val.kind || ""), esc(durTxt(e.val.min) || ""), e.val.km ? String(e.val.km).replace(".", ",") + " km" : "", esc((INTENS.find(i => i[0] === e.val.int) || [0, ""])[1]), esc(e.note || "")]))}`;
+  }
+  async function makeReport(tabs, from, to, withPhotos) {
+    toast("Overzicht maken…");
+    const parts = [];
+    for (const k of tabs) parts.push(k === "gewicht" ? repWeight(from, to) : k === "seks" ? repSex(from, to) : k === "medicatie" ? repMeds(from, to) : k === "cyclus" ? repCycle(from, to) : k === "dagboek" ? await repJournal(from, to, withPhotos) : repSport(from, to));
+    const names = tabs.map(k => (EXP_TABS.find(x => x[0] === k) || [0, k])[1].replace(/^\S+\s/, "")).join(", ");
+    const root = $("#printRoot");
+    root.innerHTML = `<div class="rep"><h1>Day<em>Aura</em> · ${esc(names)}</h1><p class="meta">Periode: ${esc(fmtLong(from))} tot en met ${esc(fmtLong(to))} · gemaakt op ${esc(fmtLong(todayStr()))}</p>
+      ${parts.map(x => `<section>${x}</section>`).join("")}<p class="foot">Persoonlijk overzicht uit DayAura. Bevat gevoelige gegevens: deel het alleen met wie je vertrouwt.</p></div>`;
+    await Promise.all([...root.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+    const old = document.title; document.title = "DayAura " + names + " " + from + " tot " + to;
+    const done = () => { document.title = old; root.innerHTML = ""; window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    setTimeout(() => window.print(), 50);
   }
   function download(name, text, type) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
@@ -2337,6 +2483,14 @@ a.link { color: var(--rose); font-weight: 500; }
       state.jDraft = null; lsSet(JDRAFT_KEY, null); state.jDate = t0;
       toast("Bewaard bij " + fmtDate(d)); render(); return;
     }
+    if (f.id === "expForm") {
+      const fd = new FormData(f), tabs = fd.getAll("tab"), t0 = todayStr(), rg = fd.get("range");
+      if (!tabs.length) { toast("Kies minstens één onderdeel."); return; }
+      const back = { "1m": 30, "3m": 91, "6m": 182, "1j": 365 }[rg];
+      let from = rg === "eigen" ? fd.get("from") : back ? addDays(t0, -back) : (all("entry").map(e => e.date).sort()[0] || t0), to = rg === "eigen" ? (fd.get("to") || t0) : t0;
+      if (!isDate(from) || !isDate(to) || from > to) { toast("Kies een geldige periode."); return; }
+      makeReport(tabs, from, to, !!fd.get("photos")); return;
+    }
     if (f.id === "wForm") {
       const fd = new FormData(f), d = fd.get("date"), n = Number(String(fd.get("value") || "").trim().replace(",", "."));
       const er = $("#wErr");
@@ -2386,6 +2540,7 @@ a.link { color: var(--rose); font-weight: 500; }
     if (e.target.id === "jSearch") { state.jq = e.target.value; const l = $("#jList"); if (l) l.innerHTML = journalList(); }
   });
   document.addEventListener("change", e => {
+    if (e.target.id === "expRange") { document.querySelectorAll(".exp-own").forEach(x => { x.hidden = e.target.value !== "eigen"; }); return; }
     if (e.target.id === "sPhotoInp") { const f = $("#entryForm"); addPhotosToSheet(e.target.files, f); e.target.value = ""; return; }
     if (e.target.id === "jPhotoInp") { const t0 = todayStr(), d = isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0; addPhotos(e.target.files, d); e.target.value = ""; return; }
     if (e.target.id === "jDate" && isDate(e.target.value)) { setJDate(e.target.value); const ta = $("#jText"); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return; } if (e.target.id === "medDateInp" && isDate(e.target.value)) { state.medDate = e.target.value; render(); } });
