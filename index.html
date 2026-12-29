@@ -514,7 +514,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.2";
+  const APP_VERSION = "2.2.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -728,11 +728,20 @@ a.link { color: var(--rose); font-weight: 500; }
       if (!photoUrls[id]) photoUrls[id] = URL.createObjectURL(rec.blob); show();
     });
   }
-  const photoThumbs = (e, add) => {
+  const photoThumbs = (e, add, inputId) => {
     const ps = (e && e.val && e.val.photos) || [];
     if (!ps.length && !add) return "";
-    return `<div class="jphotos">${ps.map(m => `<button type="button" class="jph" data-photo="${esc(m.id)}" data-entry="${esc(e.id)}" aria-label="Foto bekijken"><img data-pid="${esc(m.id)}"${m.fid ? ` data-fid="${esc(m.fid)}"` : ""} alt="" hidden><span class="ph-wait">…</span></button>`).join("")}${add ? `<label class="jph-add" title="Foto of schermafbeelding toevoegen"><input type="file" id="jPhotoInp" accept="image/*" multiple hidden><b>+</b>Foto</label>` : ""}</div>`;
+    return `<div class="jphotos">${ps.map(m => `<button type="button" class="jph" data-photo="${esc(m.id)}" data-entry="${esc(e.id)}" aria-label="Foto bekijken"><img data-pid="${esc(m.id)}"${m.fid ? ` data-fid="${esc(m.fid)}"` : ""} alt="" hidden><span class="ph-wait">…</span></button>`).join("")}${add ? `<label class="jph-add" title="Foto of schermafbeelding toevoegen"><input type="file" id="${inputId || "jPhotoInp"}" accept="image/*" multiple hidden><b>+</b>Foto</label>` : ""}</div>`;
   };
+  // From the journal window of a day: add the photos, then reopen the window with what you had typed.
+  async function addPhotosToSheet(files, form) {
+    if (!form) return;
+    const d = form.dataset.date, ta = form.querySelector("textarea[name=note]"), typed = ta ? ta.value : "";
+    await addPhotos(files, d);
+    const ex = findOne(d, "journal"); if (!ex) return;
+    openEntry(null, null, ex.id);
+    const ta2 = sheetBody.querySelector("#entryForm textarea[name=note]"); if (ta2) ta2.value = typed;
+  }
   function openPhoto(entryId, photoId) {
     const e = data.items[entryId]; if (!e) return;
     openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${esc(fmtDate(e.date))}</h2><div class="nav"><button class="icon-btn" data-close aria-label="Sluiten">×</button></div></div>
@@ -1372,7 +1381,11 @@ a.link { color: var(--rose); font-weight: 500; }
       }
       case "weight": body = `<label class="field"><span>Gewicht (kg)</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value ? String(v.value).replace(".", ",") : "")}" placeholder="bv. 64,5" autofocus></label>`; break;
       case "temp": body = `<div class="form-grid">${time}<label class="field"><span>Temperatuur (°C)</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value ? String(v.value).replace(".", ",") : "")}" placeholder="36,5" autofocus></label></div>`; break;
-      case "journal": break;
+      case "journal":
+        // Photos can be added here too, also to a piece written earlier.
+        body = `<div>${photoThumbs(e || { id: "", val: {} }, true, "sPhotoInp")}<p class="note-small" style="margin-top:8px">Foto's worden meteen bewaard bij ${esc(fmtDate(d))}.${matchMedia("(pointer: fine)").matches ? " Plakken met Ctrl+V of slepen kan ook." : ""}</p></div>`;
+        setTimeout(() => hydratePhotos(sheetBody), 0);
+        break;
       case "sport": {
         const last = all("entry").filter(x => x.type === "sport").sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).pop();
         const kind = e ? v.kind : (state.sportLast || (last && last.val.kind) || "");
@@ -2373,10 +2386,13 @@ a.link { color: var(--rose); font-weight: 500; }
     if (e.target.id === "jSearch") { state.jq = e.target.value; const l = $("#jList"); if (l) l.innerHTML = journalList(); }
   });
   document.addEventListener("change", e => {
+    if (e.target.id === "sPhotoInp") { const f = $("#entryForm"); addPhotosToSheet(e.target.files, f); e.target.value = ""; return; }
     if (e.target.id === "jPhotoInp") { const t0 = todayStr(), d = isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0; addPhotos(e.target.files, d); e.target.value = ""; return; }
     if (e.target.id === "jDate" && isDate(e.target.value)) { setJDate(e.target.value); const ta = $("#jText"); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return; } if (e.target.id === "medDateInp" && isDate(e.target.value)) { state.medDate = e.target.value; render(); } });
   const jDay = () => { const t0 = todayStr(); return isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0; };
   document.addEventListener("paste", e => {
+    const sf = !sheetEl.hidden && $("#entryForm");
+    if (sf && sf.dataset.type === "journal") { const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type)); if (files.length) { e.preventDefault(); addPhotosToSheet(files, sf); } return; }
     if (state.view !== "dagboek" || !sheetEl.hidden) return;
     const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type));
     if (files.length) { e.preventDefault(); addPhotos(files, jDay()); }
