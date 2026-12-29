@@ -505,7 +505,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.1.1";
+  const APP_VERSION = "2.1.2";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -991,7 +991,7 @@ a.link { color: var(--rose); font-weight: 500; }
     const t = typeInfo(e.type), d = describe(e);
     return `<button class="item" data-edit-entry="${e.id}"><span class="badge" style="background:${t.color}22">${t.emoji}</span>
       <div><div class="t1">${esc(t.name)}${d ? ` <span class="muted" style="font-weight:400">· ${esc(d)}</span>` : ""}</div>${e.note ? `<div class="t2">${esc(e.note)}</div>` : ""}</div>
-      <span class="amt">${showDate ? esc(fmtShort(e.date)) + " " : ""}${esc(e.time || "")}</span></button>`;
+      <span class="amt">${showDate ? `<b style="font-weight:500;color:var(--ink)">${DAYS[parseD(e.date).getDay()].slice(0, 2)}</b> ${esc(fmtShort(e.date))}${e.date.slice(0, 4) !== todayStr().slice(0, 4) ? " " + e.date.slice(0, 4) : ""} ` : ""}${esc(e.time || "")}</span></button>`;
   }
   // Today's timed appointments that are over are greyed out; the one going on now is marked.
   function evState(ev) {
