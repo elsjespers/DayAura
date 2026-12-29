@@ -553,7 +553,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.3";
+  const APP_VERSION = "2.3.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -2286,10 +2286,7 @@ a.link { color: var(--rose); font-weight: 500; }
     let out = `<h2>📝 Dagboek</h2><p class="meta">${list.length} ${list.length === 1 ? "stukje" : "stukjes"}</p>`;
     if (!list.length) return out + `<p class="empty">Niets geschreven in deze periode.</p>`;
     for (const e of list) {
-      const es = entriesOn(e.date), ctx = [];
-      const mood = es.find(x => x.type === "mood"); if (mood && (mood.val.tags || []).length) ctx.push("stemming: " + mood.val.tags.join(", ").toLowerCase());
-      if (es.some(x => x.type === "period" && x.val.flow !== "spot")) ctx.push("menstruatie");
-      es.filter(x => x.type === "sport").forEach(x => ctx.push((x.val.kind || "sport").toLowerCase()));
+      // Only what you wrote yourself (and your photos); other registrations have their own export.
       let imgs = "";
       if (withPhotos) for (const m of (e.val && e.val.photos) || []) {
         let rec = await photoGet(m.id).catch(() => null);
@@ -2297,7 +2294,7 @@ a.link { color: var(--rose); font-weight: 500; }
         if (rec) { const u = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(rec.blob); }); imgs += `<img src="${u}" alt="">`; }
         else imgs += `<p class="muted" style="font-size:9pt">(foto niet beschikbaar op dit toestel)</p>`;
       }
-      out += `<div class="jr"><div class="d">${esc(fmtDate(e.date).replace(/^./, c => c.toUpperCase()) + " " + e.date.slice(0, 4))}</div>${ctx.length ? `<div class="ctx">${esc(ctx.join(" · "))}</div>` : ""}${e.note ? `<div class="tx">${esc(e.note)}</div>` : ""}${imgs ? `<div>${imgs}</div>` : ""}</div>`;
+      out += `<div class="jr"><div class="d">${esc(fmtDate(e.date).replace(/^./, c => c.toUpperCase()) + " " + e.date.slice(0, 4))}</div>${e.note ? `<div class="tx">${esc(e.note)}</div>` : ""}${imgs ? `<div>${imgs}</div>` : ""}</div>`;
     }
     return out;
   }
