@@ -554,7 +554,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.4";
+  const APP_VERSION = "2.4.1";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
 
@@ -1918,8 +1918,10 @@ a.link { color: var(--rose); font-weight: 500; }
   }
   function journalList() {
     const q = (state.jq || "").trim().toLowerCase();
-    const list = all("entry").filter(e => e.type === "journal" && (!q || (e.note || "").toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
-    if (!list.length) return `<p class="empty">${q ? "Niets gevonden voor “" + esc(state.jq) + "”." : "Nog geen dagboek. Schrijf hierboven je eerste stukje."}</p>`;
+    const fy = state.jYear || "", fm = state.jMon || "";
+    const list = all("entry").filter(e => e.type === "journal" && (!q || (e.note || "").toLowerCase().includes(q)) && (!fy || e.date.slice(0, 4) === fy) && (!fm || e.date.slice(5, 7) === fm)).sort((a, b) => b.date.localeCompare(a.date));
+    const fTxt = fy || fm ? " in " + (fm ? MONTHS[+fm - 1] + (fy ? " " + fy : " (alle jaren)") : fy) : "";
+    if (!list.length) return `<p class="empty">${q ? "Niets gevonden voor “" + esc(state.jq) + "”" + esc(fTxt) + "." : fTxt ? "Geen stukjes" + esc(fTxt) + "." : "Nog geen dagboek. Schrijf hierboven je eerste stukje."}</p>`;
     const mark = txt => { const h = esc(txt); if (!q) return h; const qe = esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); return h.replace(new RegExp(qe, "gi"), m => `<mark>${m}</mark>`); };
     let out = "", cur = "";
     list.forEach(e => {
@@ -1927,7 +1929,7 @@ a.link { color: var(--rose); font-weight: 500; }
       if (mk !== cur) { cur = mk; const d = parseD(mk + "-01"); out += `<h3 class="jr-month">${MONTHS[d.getMonth()]} ${d.getFullYear()}</h3>`; }
       out += `<div class="jr-entry${(e.note || "").length > 600 && !q ? " clip" : ""}" data-edit-entry="${e.id}" role="button" tabindex="0"><div class="hd"><b>${esc(fmtDate(e.date).replace(/^./, c => c.toUpperCase()))}</b>${e.date.slice(0, 4) !== todayStr().slice(0, 4) ? `<span class="muted">${e.date.slice(0, 4)}</span>` : ""}${journalCtx(e.date)}</div>${e.note ? `<div class="tx">${mark(e.note || "")}</div>` : ""}${photoThumbs(e)}</div>`;
     });
-    return `<p class="explain">${list.length} ${list.length === 1 ? "stukje" : "stukjes"}${q ? " gevonden" : ""}. Tik op een stukje om het aan te passen.</p>` + out;
+    return `<p class="explain">${list.length} ${list.length === 1 ? "stukje" : "stukjes"}${q ? " gevonden" : ""}${esc(fTxt)}. Tik op een stukje om het aan te passen.</p>` + out;
   }
   function renderJournal() {
     const t = todayStr(), d = isDate(state.jDate) && state.jDate <= t ? state.jDate : t;
@@ -1950,6 +1952,7 @@ a.link { color: var(--rose); font-weight: 500; }
       </div><div class="col span-4">
         ${yearAgo ? `<div class="card"><div class="card-head"><h2>Een jaar geleden</h2><span class="sub">${esc(fmtShort(yearAgo.date))} ${yearAgo.date.slice(0, 4)}</span></div><button class="jr-entry clip" data-edit-entry="${yearAgo.id}" style="margin:0"><div class="tx">${esc(yearAgo.note || "")}</div></button></div>` : ""}
         <div class="card"><div class="card-head"><h2>Op welke dagen</h2></div>${jrMonth()}</div>
+        <div class="card"><div class="card-head"><h2>Filteren</h2>${state.jYear || state.jMon ? `<button type="button" class="btn small ghost" data-jfilter-clear>Wissen</button>` : ""}</div>${jrFilter()}</div>
       </div></div>`;
   }
   const JDRAFT_KEY = "dayaura-jdraft-v1";
@@ -1967,6 +1970,15 @@ a.link { color: var(--rose); font-weight: 500; }
     } else if (!unsaved) state.jDraft = null;
     lsSet(JDRAFT_KEY, state.jDraft);
     render();
+  }
+  // Year and month filter for the list; the numbers show how many pieces there are.
+  function jrFilter() {
+    const js = all("entry").filter(e => e.type === "journal"), fy = state.jYear || "";
+    const years = [...new Set(js.map(e => e.date.slice(0, 4)))].sort().reverse();
+    const mCount = m => js.filter(e => e.date.slice(5, 7) === m && (!fy || e.date.slice(0, 4) === fy)).length;
+    return `<div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <label class="field"><span>Jaar</span><select class="input" id="jYear"><option value="">Alle jaren (${js.length})</option>${years.map(y => `<option value="${y}"${y === fy ? " selected" : ""}>${y} (${js.filter(e => e.date.slice(0, 4) === y).length})</option>`).join("")}</select></label>
+      <label class="field"><span>Maand</span><select class="input" id="jMon"><option value="">Alle maanden</option>${MONTHS.map((n, i) => { const m = pad(i + 1), c = mCount(m); return `<option value="${m}"${m === state.jMon ? " selected" : ""}${c ? "" : " disabled"}>${n.replace(/^./, x => x.toUpperCase())}${c ? " (" + c + ")" : ""}</option>`; }).join("")}</select></label></div>`;
   }
   function jrMonth() {
     const t = todayStr(), m = state.jMonth || t.slice(0, 7);
@@ -2444,6 +2456,7 @@ a.link { color: var(--rose); font-weight: 500; }
     }
     if ("calviewAll" in ds) { saveCalView({ hidden: [] }); render(); return; }
     if (ds.jday) { setJDate(ds.jday); const ta = viewEl.querySelector("#jForm textarea"); if (ta) { ta.focus(); ta.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
+    if ("jfilterClear" in ds) { state.jYear = ""; state.jMon = ""; render(); return; }
     if (ds.jmonth) { const [y, m] = (state.jMonth || todayStr().slice(0, 7)).split("-").map(Number); state.jMonth = ymd(new Date(y, m - 1 + +ds.jmonth, 1)).slice(0, 7); render(); return; }
     if ("more" in ds) {
       ev.preventDefault();
@@ -2578,6 +2591,7 @@ a.link { color: var(--rose); font-weight: 500; }
     if (e.target.id === "jSearch") { state.jq = e.target.value; const l = $("#jList"); if (l) l.innerHTML = journalList(); }
   });
   document.addEventListener("change", e => {
+    if (e.target.id === "jYear" || e.target.id === "jMon") { state[e.target.id] = e.target.value; if (e.target.id === "jYear" && state.jMon && !all("entry").some(x => x.type === "journal" && x.date.slice(5, 7) === state.jMon && (!state.jYear || x.date.slice(0, 4) === state.jYear))) state.jMon = ""; render(); return; }
     if (e.target.id === "expRange") { document.querySelectorAll(".exp-own").forEach(x => { x.hidden = e.target.value !== "eigen"; }); return; }
     if (e.target.id === "sPhotoInp") { const f = $("#entryForm"); addPhotosToSheet(e.target.files, f); e.target.value = ""; return; }
     if (e.target.id === "jPhotoInp") { const t0 = todayStr(), d = isDate(state.jDate) && state.jDate <= t0 ? state.jDate : t0; addPhotos(e.target.files, d); e.target.value = ""; return; }
